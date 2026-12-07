@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// utils/routingUtils.ts
 import L from "leaflet";
 
 // Declare global window interface extension

@@ -1,4 +1,3 @@
-// app/components/legal/LegalSidebarNav.tsx
 "use client";
 
 import Link from "next/link";

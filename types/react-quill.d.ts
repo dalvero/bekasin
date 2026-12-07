@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 declare module "react-quill" {
   import { ReactQuillProps } from "react-quill";
   import * as React from "react";

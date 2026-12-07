@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// maps/components/LocationButton.tsx
 "use client";
 
 import { useState } from "react";

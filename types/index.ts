@@ -28,7 +28,6 @@ export interface SellerApplicationListItem {
   userEmail: string | null;
   requestedStoreName: string | null;
   applicationDate: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   applicationDetails?: any;
 }
 
@@ -101,9 +100,7 @@ export interface VariantGroup {
 }
 
 export interface StoreDataForProductPage {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   longitude: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   latitude: any;
   id: string;
   name: string;

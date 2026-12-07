@@ -1,4 +1,3 @@
-// app/kecamatan/[id]/components/KecamatanHeader.tsx
 "use client";
 
 import Image from "next/image";

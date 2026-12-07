@@ -1,7 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState } from "react";
 import { FiSearch, FiMapPin, FiPackage } from "react-icons/fi";
-import { SearchMode } from "@/app/maps/types/map.types";
 
 interface SearchBarProps {
   onSearch: (query: string, searchType: "location" | "product") => void;

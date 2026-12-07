@@ -1,10 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // app/api/products/[slug]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import type {
   Condition,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ProductVariant as PrismaDbProductVariant,
 } from "@prisma/client";
 

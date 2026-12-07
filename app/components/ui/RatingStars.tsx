@@ -1,4 +1,3 @@
-// app/components/ui/RatingStars.tsx
 import { FaStar, FaStarHalfAlt } from "react-icons/fa";
 
 interface RatingStarsProps {

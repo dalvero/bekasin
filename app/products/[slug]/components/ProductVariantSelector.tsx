@@ -1,7 +1,6 @@
 // app/products/[slug]/components/ProductVariantSelector.tsx
 "use client";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { VariantGroup, VariantOption, ProductData } from "@/types"; // Pastikan tipe ini ada
 
 interface ProductVariantSelectorProps {

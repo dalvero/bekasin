@@ -1,4 +1,3 @@
-// maps/hooks/useUserLocation.ts
 import { useState, useCallback } from "react";
 import L from "leaflet";
 

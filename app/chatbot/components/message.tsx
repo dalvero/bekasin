@@ -1,4 +1,3 @@
-/* eslint-disable prefer-const */
 // app/chatbot/components/Message.tsx
 "use client";
 

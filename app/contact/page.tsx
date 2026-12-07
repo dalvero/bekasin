@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// src/app/contact/page.tsx
 "use client";
 
 import React, { useState, FormEvent } from "react";

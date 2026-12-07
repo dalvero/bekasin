@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // lib/auth.ts - FIXED VERSION
 import { NextAuthOptions, getServerSession, User } from "next-auth";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";

@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// app/components/maps/page.tsx
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -104,7 +101,8 @@ const LeafletMapPageComponent = () => {
 
   // Initialize map with GeoJSON boundaries
   useEffect(() => {
-    if (!leaflet || !mapContainerRef.current || mapRef.current.mapInstance) return;
+    const mapState = mapRef.current;
+    if (!leaflet || !mapContainerRef.current || mapState.mapInstance) return;
 
     try {
       const map = leaflet.map(mapContainerRef.current, {
@@ -117,7 +115,7 @@ const LeafletMapPageComponent = () => {
         .addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
         .addTo(map);
 
-      const tileLyr = leaflet.tileLayer(getLayerUrl(selectedLayer), {}).addTo(map);
+      const tileLyr = leaflet.tileLayer(getLayerUrl("streets"), {}).addTo(map);
 
       // Add GeoJSON district boundaries (same as /maps page)
       const geoJSONLayer = leaflet.geoJSON(malangBoundaries as any, {
@@ -173,9 +171,9 @@ const LeafletMapPageComponent = () => {
         },
       }).addTo(map);
 
-      mapRef.current.mapInstance = map;
-      mapRef.current.tileLayer = tileLyr;
-      mapRef.current.geoJSONLayer = geoJSONLayer;
+      mapState.mapInstance = map;
+      mapState.tileLayer = tileLyr;
+      mapState.geoJSONLayer = geoJSONLayer;
 
       // Fit bounds to GeoJSON
       if (geoJSONLayer.getBounds().isValid()) {
@@ -185,14 +183,14 @@ const LeafletMapPageComponent = () => {
       setIsMapReady(true);
 
       const resizeObserver = new ResizeObserver(() => {
-        mapRef.current.mapInstance?.invalidateSize();
+        map.invalidateSize();
       });
       resizeObserver.observe(mapContainerRef.current);
 
       return () => {
         resizeObserver.disconnect();
-        mapRef.current.mapInstance?.remove();
-        mapRef.current.mapInstance = null;
+        map.remove();
+        mapState.mapInstance = null;
       };
     } catch (error) {
       console.error("Error menginisialisasi peta:", error);

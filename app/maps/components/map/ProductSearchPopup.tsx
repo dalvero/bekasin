@@ -1,5 +1,3 @@
-// components/map/ProductSearchPopup.ts
-
 import { Product, Store } from "@/app/maps/types/map.types";
 
 export interface ProductSearchPopupProps {
@@ -17,14 +15,14 @@ export class ProductSearchPopup {
     const popupId = `popup-${store.id}-${++this.popupCounter}`;
 
     return `
-<!-- PERUBAHAN 1: Lebar popup dikurangi jadi 600px -->
-<div class="popup-container" style="width: 600px; height: 400px; max-width: 70vw;">
-  <div class="overflow-hidden rounded-xl shadow-2xl bg-white font-sans antialiased">
+      <!-- PERUBAHAN 1: Lebar popup dikurangi jadi 600px -->
+      <div class="popup-container" style="width: 600px; height: 400px; max-width: 70vw;">
+        <div class="overflow-hidden rounded-xl shadow-2xl bg-white font-sans antialiased">
 
-    ${this.generateMainContent(store, products, query, totalProductsFound, popupId)}
-  </div>
-</div>
-${this.generateStyles()}
+          ${this.generateMainContent(store, products, query, totalProductsFound, popupId)}
+        </div>
+      </div>
+      ${this.generateStyles()}
     `;
   }
 

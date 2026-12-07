@@ -1,7 +1,6 @@
 // app/api/kecamatan-detail/[namaKecamatan]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { KecamatanDetail } from "@prisma/client";
 
 export async function GET(

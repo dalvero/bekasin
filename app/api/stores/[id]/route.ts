@@ -238,7 +238,6 @@ export async function GET(
     let storePhoneNumber: string | null = null;
     if (sellerUser.storeProfile?.contactInfo) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let parsedContactInfo: any;
         if (typeof sellerUser.storeProfile.contactInfo === "string") {
           parsedContactInfo = JSON.parse(sellerUser.storeProfile.contactInfo);

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import Footer from "@/app/components/footer/page";
 import Navbar from "@/app/components/navbar/page";
 import ChatbotWrapper from "@/app/components/ChatbotWrapper";

@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/kecamatan/[id]/loading.tsx
 import {
   FiLoader,
   FiMapPin,

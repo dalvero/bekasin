@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Step } from "react-joyride";
 
 export interface Store {
@@ -74,7 +73,7 @@ export interface LayerConfig {
   isActive: boolean;
 }
 
-// NEW: Routing interfaces
+//  Routing interfaces
 export interface UserLocation {
   latitude: number;
   longitude: number;

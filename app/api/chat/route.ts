@@ -1,5 +1,3 @@
-/* eslint-disable prefer-const */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // app/api/chat/route.ts
 import prisma from "@/lib/prisma";
 import { createGroq } from "@ai-sdk/groq";

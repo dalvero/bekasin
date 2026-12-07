@@ -61,7 +61,6 @@ export async function GET(request: NextRequest) {
           !Array.isArray(appUser.sellerApplicationData)
         ) {
           requestedStoreName =
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (appUser.sellerApplicationData as any).requestedStoreName || null;
         }
         return {

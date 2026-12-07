@@ -57,7 +57,6 @@ const storeProfileSchema = z.object({
   contactInfo: z.record(z.string(), z.any()).nullable().optional(),
 });
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function GET(request: NextRequest) {
   const session = await getAuthSession();
   if (!session?.user || session.user.role !== "SELLER") {
@@ -102,7 +101,6 @@ export async function GET(request: NextRequest) {
     ) {
       try {
         storeProfile.contactInfo = JSON.parse(storeProfile.contactInfo);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {
         console.warn(
           "Failed to parse contactInfo JSON from DB, returning as is."

@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/kecamatan/[id]/components/GaleriSection.tsx
 "use client";
 
 import Image from "next/image";

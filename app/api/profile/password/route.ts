@@ -109,7 +109,6 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function GET(request: NextRequest) {
   const session = await getAuthSession();
   if (!session?.user?.id) {

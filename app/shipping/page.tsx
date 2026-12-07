@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 // app/shipping-returns/page.tsx
 "use client";
 

@@ -1,4 +1,3 @@
-// app/membership/page.tsx
 "use client";
 
 import { NextPage } from "next";

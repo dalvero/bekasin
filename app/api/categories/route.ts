@@ -1,7 +1,6 @@
 // app/api/categories/route.ts
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { Category } from "@prisma/client";
 export const dynamic = "force-dynamic";
 

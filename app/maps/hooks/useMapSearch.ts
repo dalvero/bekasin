@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useCallback } from "react";
 import L from "leaflet";
 import { FeatureCollection } from "geojson";
@@ -250,8 +249,7 @@ export const useMapSearch = (
           throw error;
         }
       }
-
-      // ENHANCED LOCATION SEARCH LOGIC
+      
       console.log("Executing enhanced location search...");
 
       // Make location search more flexible too

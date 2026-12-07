@@ -1,8 +1,5 @@
-// app/article/[slug]/page.tsx
-
 import Image from "next/image";
 import Link from "next/link";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { Bookmark, Share2, ImageOff } from "lucide-react";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
@@ -46,43 +43,43 @@ const cleanArticleContent = (content: string, title: string): string => {
   // Escape special regex characters in title
   const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // 1. Hapus semua h1 tag yang mengandung judul (case insensitive)
+  // Hapus semua h1 tag yang mengandung judul (case insensitive)
   cleanedContent = cleanedContent.replace(
     new RegExp(`<h1[^>]*>\\s*${escapedTitle}\\s*</h1>`, "gi"),
     ""
   );
 
-  // 2. Hapus h1 tag yang mengandung judul dengan variasi whitespace
+  // Hapus h1 tag yang mengandung judul dengan variasi whitespace
   cleanedContent = cleanedContent.replace(
     new RegExp(`<h1[^>]*>[\\s\\n]*${escapedTitle}[\\s\\n]*</h1>`, "gi"),
     ""
   );
 
-  // 3. Hapus semua h1 tag di awal konten (sampai menemukan tag lain)
+  // Hapus semua h1 tag di awal konten (sampai menemukan tag lain)
   cleanedContent = cleanedContent.replace(/^(\s*<h1[^>]*>.*?<\/h1>\s*)+/gi, "");
 
-  // 4. Hapus h1 tag kosong
+  // Hapus h1 tag kosong
   cleanedContent = cleanedContent.replace(/<h1[^>]*>\s*<\/h1>/gi, "");
 
-  // 5. Hapus paragraph yang hanya berisi judul
+  // Hapus paragraph yang hanya berisi judul
   cleanedContent = cleanedContent.replace(
     new RegExp(`<p[^>]*>\\s*${escapedTitle}\\s*</p>`, "gi"),
     ""
   );
 
-  // 6. Hapus div yang hanya berisi judul
+  // Hapus div yang hanya berisi judul
   cleanedContent = cleanedContent.replace(
     new RegExp(`<div[^>]*>\\s*${escapedTitle}\\s*</div>`, "gi"),
     ""
   );
 
-  // 7. Hapus teks judul yang berdiri sendiri di awal (tanpa tag)
+  // Hapus teks judul yang berdiri sendiri di awal (tanpa tag)
   cleanedContent = cleanedContent.replace(
     new RegExp(`^\\s*${escapedTitle}\\s*`, "gi"),
     ""
   );
 
-  // 8. Trim whitespace dan newlines
+  // Trim whitespace dan newlines
   cleanedContent = cleanedContent.trim();
 
   return cleanedContent;

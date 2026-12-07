@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @next/next/no-img-element */
 // app/mystore/review/[reviewId]/page.tsx
 "use client";
 

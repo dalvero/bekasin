@@ -1,10 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// app/kecamatan/[id]/page.tsx
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import KecamatanHeader from "./components/KecamatanHeader";

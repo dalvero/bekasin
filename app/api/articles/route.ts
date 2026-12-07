@@ -50,11 +50,9 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    // eslint-disable-next-line prefer-const
     let orderBy: Prisma.ArticleOrderByWithRelationInput = {
       publishedAt: "desc",
     };
-    // eslint-disable-next-line prefer-const
     let takeAmount = limit;
 
     if (featuredCount > 0) {
@@ -79,7 +77,6 @@ export async function GET(request: NextRequest) {
           tags: { select: { name: true, slug: true } },
         },
       });
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const transformedFeatured: ApiArticleItem[] = featuredArticlesData.map(
         (article) => ({
           id: article.id,

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 // app/mystore/reviews/page.tsx
 "use client";
 

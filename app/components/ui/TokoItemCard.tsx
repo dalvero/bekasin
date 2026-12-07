@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/components/ui/TokoItemCard.tsx
 "use client";
 
 import Image from "next/image";

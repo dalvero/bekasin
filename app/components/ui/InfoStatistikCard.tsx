@@ -1,4 +1,3 @@
-// app/components/ui/InfoStatistikCard.tsx
 import React from "react";
 
 interface InfoStatistikCardProps {

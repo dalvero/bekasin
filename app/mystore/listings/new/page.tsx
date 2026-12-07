@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 // app/mystore/listings/new/page.tsx
 "use client";
 
@@ -231,7 +230,6 @@ export default function NewListingPage() {
           )
           .filter((f) => f.id !== tempId || f.url)
       );
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (uploadError: any) {
       console.error("Upload error for file:", file.name, uploadError);
       setUploadingFiles((prev) =>

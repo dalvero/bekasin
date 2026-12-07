@@ -47,7 +47,6 @@ export async function PUT(
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const appData = userToApprove.sellerApplicationData as any;
     const storeNameFromApp =
       appData?.requestedStoreName ||

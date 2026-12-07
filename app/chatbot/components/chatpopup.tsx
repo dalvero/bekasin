@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 // app/chatbot/components/ChatPopup.tsx
 "use client";
 

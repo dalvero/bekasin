@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/components/products/ProductCard.tsx
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";

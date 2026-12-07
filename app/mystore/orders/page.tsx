@@ -8,7 +8,6 @@ import {
   FiSearch,
   FiFilter,
   FiEye,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   FiPackage,
   FiAlertTriangle,
   FiInbox,

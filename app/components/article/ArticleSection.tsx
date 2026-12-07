@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import Image from "next/image";
@@ -93,13 +92,13 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
     <div className="w-full py-6 sm:py-8 lg:py-10">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 lg:gap-6">
-          {/* LEFT SECTION */}
+          {/* Left Section*/}
           <div
             className={`w-full flex flex-col gap-4 sm:gap-5 ${
               rightColumnArticles.length > 0 ? "lg:w-[70%]" : ""
             }`}
           >
-            {/* SECTION 1 - Featured Article */}
+            {/* Featured Article */}
             {featuredArticle && (
               <Link
                 href={`/article/${featuredArticle.slug}`}
@@ -127,7 +126,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
                       )}
                     </div>
 
-                    {/* CONTENT */}
+                    {/* Content */}
                     <div className="w-full md:w-1/2 p-4 sm:p-5 lg:p-6 flex flex-col justify-center order-2 md:order-1">
                       {featuredArticle.category && (
                         <div className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2">
@@ -163,7 +162,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
               </Link>
             )}
 
-            {/* SECTION 2 - 3 Small Articles Row */}
+            {/* Small Articles Row */}
             <div className="relative">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {getCurrentMiddleRowArticles().map((article) => (
@@ -248,7 +247,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
             </div>
           </div>
 
-          {/* RIGHT SECTION */}
+          {/* Right Section */}
           {rightColumnArticles.length > 0 && (
             <div className="w-full lg:w-[30%] flex flex-col gap-3 sm:gap-4">
               {rightColumnArticles.map((article) => (

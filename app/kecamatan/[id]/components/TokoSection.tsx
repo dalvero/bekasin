@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/kecamatan/[id]/components/TokoSection.tsx
 "use client";
 
 import React from "react";

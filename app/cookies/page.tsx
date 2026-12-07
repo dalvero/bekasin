@@ -1,4 +1,3 @@
-// app/cookies/page.tsx
 "use client";
 
 import { NextPage } from "next";
@@ -6,7 +5,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { FileText, Cookie, Info, MessageSquare } from "lucide-react";
 
-// KOMPONEN: Ikon generik dari Heroicons (bisa dihapus jika tidak dipakai lagi)
+// Ikon generik dari Heroicons
 const Icon = ({ path, className }: { path: string; className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -19,7 +18,7 @@ const Icon = ({ path, className }: { path: string; className?: string }) => (
   </svg>
 );
 
-// KOMPONEN: Kotak untuk link ke halaman legal lainnya (Sidebar Baru Anda)
+// Kotak untuk link ke halaman legal lainnya
 const LegalLinksBox = () => {
   const legalLinks = [
     {
@@ -117,7 +116,7 @@ const CookiesPage: NextPage = () => {
               </div>
 
               <div className="space-y-12">
-                {/* Bagian: Apa itu Cookie? */}
+                {/* Apa itu Cookie? */}
                 <section>
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 bg-indigo-100 text-indigo-600 rounded-full p-2">
@@ -184,7 +183,7 @@ const CookiesPage: NextPage = () => {
                     ))}
                   </ul>
                 </section>
-                {/* Bagian: Jenis Cookie */}
+                {/* Jenis Cookie */}
                 <section>
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 bg-indigo-100 text-indigo-600 rounded-full p-2">
@@ -214,7 +213,7 @@ const CookiesPage: NextPage = () => {
                   </div>
                 </section>
 
-                {/* Bagian: Mengelola Cookie */}
+                {/* Mengelola Cookie */}
                 <section>
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 bg-indigo-100 text-indigo-600 rounded-full p-2">

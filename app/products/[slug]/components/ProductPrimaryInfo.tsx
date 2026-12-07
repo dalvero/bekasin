@@ -3,7 +3,6 @@
 
 import RatingStars from "@/app/components/ui/RatingStars"; // Impor dari UI global
 // Impor tipe-tipe yang dibutuhkan dari global types
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { ProductData, VariantOption, VariantGroup } from "@/types"; // Pastikan path ini benar
 // Impor komponen ProductVariantSelector
 import ProductVariantSelector from "./ProductVariantSelector"; // Path relatif karena dalam folder yang sama

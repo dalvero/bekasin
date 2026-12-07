@@ -3,7 +3,6 @@
 
 import Image from "next/image";
 import RatingStars from "@/app/components/ui/RatingStars"; // Pastikan path ini benar
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { ProductReviewData, ProductData } from "@/types"; // Asumsi tipe ini ada di global types
 
 interface ProductReviewsSectionProps {

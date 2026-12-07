@@ -99,7 +99,6 @@ export async function POST(request: NextRequest) {
       where: { id: session.user.id },
       data: {
         sellerApplicationStatus: SellerApplicationStatus.PENDING,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         sellerApplicationData: applicationData as any, // Prisma akan handle JSON serialization
         // Kosongkan field review admin jika mengajukan ulang setelah ditolak
         sellerApplicationReviewedAt: null,

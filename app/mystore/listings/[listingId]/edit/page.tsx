@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 // app/mystore/listings/[listingId]/edit/page.tsx
 "use client";
 
@@ -214,7 +213,6 @@ export default function EditListingPage() {
       }
       setUploadedImageUrls((prev) => [...prev, result.url]);
       setUploadingFiles((prev) => prev.filter((f) => f.id !== tempId));
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (uploadError: any) {
       console.error("Upload error for file:", file.name, uploadError);
       setUploadingFiles((prev) =>
@@ -346,7 +344,6 @@ export default function EditListingPage() {
         alert("Produk berhasil dihapus!");
         router.push("/mystore/listings");
         router.refresh();
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
         console.error("Delete error:", err);
         setError(err.message || "Gagal menghapus produk.");

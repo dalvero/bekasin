@@ -1,4 +1,3 @@
-// app/components/LoginPopup.tsx - FIXED VERSION
 "use client";
 
 import { useState, FormEvent, useEffect } from "react";

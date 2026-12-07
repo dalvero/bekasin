@@ -1,12 +1,9 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/kecamatan/[id]/components/MitraSection.tsx
 "use client";
 
 import React from "react";
 import { FaHandshake } from "react-icons/fa";
 import MitraItemCard from "@/app/components/ui/MitraItemCard";
 import { MitraDiKecamatan } from "../page";
-import { FiLoader } from "react-icons/fi";
 
 interface MitraSectionProps {
   isLoading: boolean;

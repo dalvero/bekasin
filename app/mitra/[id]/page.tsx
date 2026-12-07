@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// app/mitra/[id]/page.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -18,8 +16,6 @@ import {
   FiChevronDown,
   FiChevronUp,
   FiStar,
-  FiCalendar,
-  FiTag,
 } from "react-icons/fi";
 
 interface Work {

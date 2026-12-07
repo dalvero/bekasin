@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import malangBoundaries from "../json/malang.json";
 import bankSampah from "../json/bank-sampah.json";
 import lembagaTpa from "../json/lembaga-tpa.json";

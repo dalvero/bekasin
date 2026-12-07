@@ -1,4 +1,3 @@
-// app/article/page.tsx
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -12,7 +11,6 @@ import {
   FiImage,
   FiRefreshCw,
 } from "react-icons/fi";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import type { ApiArticleItem, ApiCategory, ApiArticleTag } from "@/types";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 
@@ -49,8 +47,6 @@ const formatTimeAgo = (
   const minutes = Math.round(seconds / 60);
   const hours = Math.round(minutes / 60);
   const days = Math.round(hours / 24);
-  const months = Math.round(days / 30);
-  const years = Math.round(days / 365);
 
   if (seconds < 0 || days >= 7) {
     return date.toLocaleDateString("id-ID", {

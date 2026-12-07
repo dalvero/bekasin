@@ -1,4 +1,3 @@
-// app/kecamatan/[id]/components/InfoUmumSection.tsx
 "use client";
 
 import React from "react";

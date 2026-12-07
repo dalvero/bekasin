@@ -1,0 +1,696 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+// app/checkout/page.tsx
+"use client";
+
+import { useState, useEffect, FormEvent, ChangeEvent } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useCartStore, CartItem } from "@/app/store/cartStore";
+import {
+  FiShoppingCart,
+  FiMapPin,
+  FiCreditCard,
+  FiLock,
+  FiArrowLeft,
+  FiLoader,
+  FiAlertCircle,
+  FiTruck,
+  FiPackage,
+  FiCheckCircle,
+  FiInfo,
+} from "react-icons/fi";
+import { toast } from "react-hot-toast";
+import { OrderStatus } from "@prisma/client";
+
+interface ShippingAddress {
+  fullName: string;
+  phoneNumber: string;
+  addressLine: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  notes?: string;
+}
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { data: session, status: sessionStatus } = useSession({
+    required: true,
+    onUnauthenticated() {
+      router.replace("/login?callbackUrl=/checkout");
+    },
+  });
+
+  const [checkoutItems, setCheckoutItems] = useState<CartItem[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(true);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [shippingMethod, setShippingMethod] = useState("direct_delivery");
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+
+  const clearCart = useCartStore((state) => state.clearCart);
+  const removeFromCart = useCartStore((state) => state.removeFromCart);
+  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
+    fullName: "",
+    phoneNumber: "",
+    addressLine: "",
+    city: "",
+    province: "",
+    postalCode: "",
+    notes: "",
+  });
+  const [useProfileAddress, setUseProfileAddress] = useState(false);
+
+  useEffect(() => {
+    const storedItems = localStorage.getItem("checkoutItems");
+    if (storedItems) {
+      try {
+        const parsedItems: CartItem[] = JSON.parse(storedItems);
+        if (parsedItems.length > 0) {
+          setCheckoutItems(parsedItems);
+        } else {
+          toast.error("Tidak ada item untuk di-checkout.");
+          router.replace("/cart");
+        }
+      } catch (e) {
+        console.error("Error parsing checkout items from localStorage:", e);
+        toast.error("Gagal memuat item checkout.");
+        router.replace("/cart");
+      }
+    } else {
+      toast.error("Tidak ada item untuk di-checkout.");
+      router.replace("/cart");
+    }
+    setIsLoadingItems(false);
+
+    if (session?.user) {
+      setShippingAddress((prev) => ({
+        ...prev,
+        fullName: session.user.name || "",
+      }));
+    }
+  }, [router, session?.user]);
+
+  const handleAddressChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    setShippingAddress((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const subtotal = checkoutItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+
+  const getShippingCost = () => {
+    // COD gratis ongkir atau bisa disesuaikan
+    return 0; // atau return 10000 jika mau ada ongkir
+  };
+
+  const shippingCostCheckout = getShippingCost();
+  const grandTotalCheckout = subtotal + shippingCostCheckout;
+
+  const handlePlaceOrder = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!session?.user || checkoutItems.length === 0) {
+      toast.error("Sesi tidak valid atau tidak ada item di keranjang.");
+      return;
+    }
+    setIsPlacingOrder(true);
+    setError(null);
+
+    if (
+      !shippingAddress.fullName.trim() ||
+      !shippingAddress.phoneNumber.trim() ||
+      !shippingAddress.addressLine.trim() ||
+      !shippingAddress.city.trim() ||
+      !shippingAddress.province.trim() ||
+      !shippingAddress.postalCode.trim()
+    ) {
+      toast.error(
+        "Harap lengkapi semua field alamat pengiriman yang wajib diisi."
+      );
+      setIsPlacingOrder(false);
+      return;
+    }
+
+    const orderPayload = {
+      userId: session.user.id,
+      customerName: shippingAddress.fullName,
+      customerEmail: session.user.email,
+      shippingAddress: `${shippingAddress.addressLine}, ${shippingAddress.city}, ${shippingAddress.province}, ${shippingAddress.postalCode}`,
+      phoneNumber: shippingAddress.phoneNumber,
+      orderNotes: shippingAddress.notes,
+      items: checkoutItems.map((item) => ({
+        productId: item.id,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+      totalAmount: Math.round(grandTotalCheckout),
+      shippingCost: Math.round(shippingCostCheckout),
+      shippingMethod: "direct_delivery", // Fixed value
+      paymentMethod: "cod", // Fixed value
+      status: "PENDING",
+    };
+
+    try {
+      const storeRes = await fetch("/api/public/store-info");
+      const storeData = await storeRes.json();
+
+      if (!storeRes.ok) {
+        throw new Error("Gagal mendapatkan informasi toko");
+      }
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderPayload),
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(
+          result.error || `Gagal membuat pesanan (HTTP ${res.status})`
+        );
+      }
+
+      toast.success(
+        `Pesanan #${result.order.id.substring(0, 8)} berhasil dibuat!`
+      );
+
+      checkoutItems.forEach((item) => removeFromCart(item.id));
+      localStorage.removeItem("checkoutItems");
+
+      const contactInfo = storeData.contactInfo;
+      if (contactInfo && contactInfo.phone) {
+        const whatsappNumber = contactInfo.phone.replace(/^0/, "62");
+        const orderItems = checkoutItems
+          .map(
+            (item) =>
+              `• ${item.title} (${item.quantity} pcs) - Rp${(item.price * item.quantity).toLocaleString("id-ID")}`
+          )
+          .join("\\n");
+
+        const message =
+          `*PESANAN BARU*\n\n` +
+          `No. Pesanan: *#${result.order.id.substring(0, 8)}*\n` +
+          `Tanggal: ${new Date().toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}\n\n` +
+          `*Detail Pemesan:*\n` +
+          `Nama: ${shippingAddress.fullName}\n` +
+          `No. HP: ${shippingAddress.phoneNumber}\n` +
+          `Alamat: ${shippingAddress.addressLine}\n` +
+          `${shippingAddress.city}, ${shippingAddress.province} ${shippingAddress.postalCode}\n` +
+          `${shippingAddress.notes ? `Catatan: ${shippingAddress.notes}\n` : ""}\n` +
+          `*Detail Pesanan:*\n${orderItems}\n\n` +
+          `*Pengiriman:* ${shippingMethod === "regular" ? "Reguler (2-3 hari)" : shippingMethod === "express" ? "Express (1 hari)" : "Same Day"}\n` +
+          `Ongkir: Rp${shippingCostCheckout.toLocaleString("id-ID")}\n\n` +
+          `*Total Pembayaran: Rp${grandTotalCheckout.toLocaleString("id-ID")}*\n\n` +
+          `Mohon konfirmasi pesanan saya. Terima kasih! 🙏`;
+
+        window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      } else {
+        router.push(`/profile/orders/${result.order.id}`);
+      }
+    } catch (err: unknown) {
+      const anError = err as Error;
+      setError(anError.message || "Terjadi kesalahan saat membuat pesanan.");
+      toast.error(anError.message || "Terjadi kesalahan saat membuat pesanan.");
+      setIsPlacingOrder(false);
+    }
+  };
+
+  if (sessionStatus === "loading" || isLoadingItems) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+        <div className="text-center">
+          <FiLoader className="animate-spin h-10 w-10 text-teal-600 mx-auto" />
+          <p className="mt-4 text-gray-600">Memuat informasi checkout...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+        <div className="text-center p-8 max-w-md bg-white rounded-lg shadow-lg">
+          <FiAlertCircle className="h-12 w-12 text-amber-500 mx-auto" />
+          <h2 className="mt-4 text-xl font-bold text-gray-800">
+            Silahkan Login Terlebih Dahulu
+          </h2>
+          <p className="mt-2 text-gray-600">
+            Anda perlu login untuk melanjutkan ke proses checkout.
+          </p>
+          <Link
+            href="/login?callbackUrl=/checkout"
+            className="mt-4 inline-block px-6 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors"
+          >
+            Masuk ke Akun
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (checkoutItems.length === 0 && !isLoadingItems) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+        <div className="text-center p-8 max-w-md bg-white rounded-lg shadow-lg">
+          <FiPackage className="h-16 w-16 text-gray-400 mx-auto" />
+          <h2 className="mt-4 text-xl font-bold text-gray-800">
+            Keranjang Kosong
+          </h2>
+          <p className="mt-2 text-gray-600">
+            Tidak ada produk untuk di-checkout.
+          </p>
+          <Link
+            href="/products"
+            className="mt-4 inline-block px-6 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors"
+          >
+            Jelajahi Produk
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gray-50 min-h-screen py-8 sm:py-12 pt-24">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center mb-6">
+          <Link
+            href="/cart"
+            className="text-sm text-teal-600 hover:text-teal-800 inline-flex items-center transition-colors"
+          >
+            <FiArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Keranjang
+          </Link>
+        </div>
+
+        <div className="mb-8 text-center sm:text-left">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
+            Checkout
+          </h1>
+          <p className="text-gray-500">
+            Selesaikan pesanan Anda dengan mengisi data berikut
+          </p>
+        </div>
+
+        <div className="hidden sm:flex justify-between items-center mb-10 max-w-3xl mx-auto px-4">
+          <div className="flex flex-col items-center">
+            <div className="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center">
+              <FiShoppingCart size={16} />
+            </div>
+            <p className="mt-2 text-sm font-medium text-teal-600">Keranjang</p>
+          </div>
+          <div className="w-20 h-1 bg-teal-200"></div>
+          <div className="flex flex-col items-center">
+            <div className="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center">
+              <FiMapPin size={16} />
+            </div>
+            <p className="mt-2 text-sm font-medium text-teal-600">Checkout</p>
+          </div>
+          <div className="w-20 h-1 bg-gray-300"></div>
+          <div className="flex flex-col items-center">
+            <div className="w-8 h-8 rounded-full bg-gray-300 text-gray-500 flex items-center justify-center">
+              <FiCheckCircle size={16} />
+            </div>
+            <p className="mt-2 text-sm font-medium text-gray-500">Pembayaran</p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-md text-sm shadow flex items-start">
+            <FiAlertCircle className="mt-0.5 mr-3 flex-shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form
+          onSubmit={handlePlaceOrder}
+          className="lg:grid lg:grid-cols-12 lg:gap-x-12 xl:gap-x-16"
+        >
+          <section className="lg:col-span-7 xl:col-span-8 space-y-8">
+            <div className="bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
+                <FiMapPin className="mr-2 text-teal-600" />
+                <span>Alamat Pengiriman</span>
+              </h2>
+
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="fullName"
+                      className="block font-medium text-gray-700 mb-1 text-sm"
+                    >
+                      Nama Lengkap <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="fullName"
+                      id="fullName"
+                      required
+                      value={shippingAddress.fullName}
+                      onChange={handleAddressChange}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      placeholder="Nama penerima"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="phoneNumber"
+                      className="block font-medium text-gray-700 mb-1 text-sm"
+                    >
+                      Nomor Telepon <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      name="phoneNumber"
+                      id="phoneNumber"
+                      required
+                      value={shippingAddress.phoneNumber}
+                      onChange={handleAddressChange}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      placeholder="Contoh: 08123456789"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="addressLine"
+                    className="block font-medium text-gray-700 mb-1 text-sm"
+                  >
+                    Alamat Lengkap <span className="text-red-500">*</span>
+                  </label>
+                  <textarea
+                    name="addressLine"
+                    id="addressLine"
+                    rows={3}
+                    required
+                    value={shippingAddress.addressLine}
+                    onChange={handleAddressChange}
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan"
+                  ></textarea>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label
+                      htmlFor="city"
+                      className="block font-medium text-gray-700 mb-1 text-sm"
+                    >
+                      Kota/Kabupaten <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="city"
+                      id="city"
+                      required
+                      value={shippingAddress.city}
+                      onChange={handleAddressChange}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      placeholder="Nama kota"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="province"
+                      className="block font-medium text-gray-700 mb-1 text-sm"
+                    >
+                      Provinsi <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="province"
+                      id="province"
+                      required
+                      value={shippingAddress.province}
+                      onChange={handleAddressChange}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      placeholder="Nama provinsi"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="postalCode"
+                      className="block font-medium text-gray-700 mb-1 text-sm"
+                    >
+                      Kode Pos <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="postalCode"
+                      id="postalCode"
+                      required
+                      value={shippingAddress.postalCode}
+                      onChange={handleAddressChange}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      placeholder="Contoh: 12345"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="notes"
+                    className="block font-medium text-gray-700 mb-1 text-sm"
+                  >
+                    Catatan untuk Kurir (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    name="notes"
+                    id="notes"
+                    value={shippingAddress.notes}
+                    onChange={handleAddressChange}
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    placeholder="Contoh: Pagar warna hijau"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
+                <FiTruck className="mr-2 text-teal-600" />
+                <span>Metode Pengiriman</span>
+              </h2>
+
+              <div className="space-y-3">
+                <div className="p-4 border border-teal-500 bg-teal-50 rounded-lg cursor-pointer transition-colors flex items-center">
+                  <div className="w-5 h-5 rounded-full border-2 border-teal-500 mr-3 flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-teal-500"></div>
+                  </div>
+                  <div className="flex-grow">
+                    <div className="font-medium">Antar Langsung</div>
+                    <div className="text-sm text-gray-500">
+                      Pesanan akan diantar langsung ke alamat Anda
+                    </div>
+                  </div>
+                  <div className="font-medium">Gratis</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
+                <FiCreditCard className="mr-2 text-teal-600" />
+                <span>Metode Pembayaran</span>
+              </h2>
+
+              <div className="space-y-3">
+                {/* COD - Active */}
+                <div className="p-4 border border-teal-500 bg-teal-50 rounded-lg cursor-pointer transition-colors flex items-center">
+                  <div className="w-5 h-5 rounded-full border-2 border-teal-500 mr-3 flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-teal-500"></div>
+                  </div>
+                  <div className="flex-grow">
+                    <div className="font-medium">Bayar di Tempat (COD)</div>
+                    <div className="text-sm text-gray-500">
+                      Bayar tunai saat barang sampai
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bank Transfer - Disabled */}
+                <div className="p-4 border border-gray-200 bg-gray-100 rounded-lg cursor-not-allowed opacity-60 flex items-center">
+                  <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center"></div>
+                  <div className="flex-grow">
+                    <div className="font-medium text-gray-500">
+                      Transfer Bank
+                    </div>
+                    <div className="text-sm text-gray-400">
+                      Segera hadir - BCA, BNI, Mandiri, BRI
+                    </div>
+                  </div>
+                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
+                    Segera
+                  </span>
+                </div>
+
+                {/* E-Wallet - Disabled */}
+                <div className="p-4 border border-gray-200 bg-gray-100 rounded-lg cursor-not-allowed opacity-60 flex items-center">
+                  <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center"></div>
+                  <div className="flex-grow">
+                    <div className="font-medium text-gray-500">E-Wallet</div>
+                    <div className="text-sm text-gray-400">
+                      Segera hadir - GoPay, OVO, DANA, LinkAja
+                    </div>
+                  </div>
+                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
+                    Segera
+                  </span>
+                </div>
+
+                <div className="p-4 bg-green-50 border border-green-100 rounded-lg mt-4 flex items-start">
+                  <FiInfo className="text-green-500 mt-0.5 mr-3 flex-shrink-0" />
+                  <div className="text-sm text-green-700">
+                    <strong>Cash on Delivery (COD):</strong> Bayar tunai
+                    langsung ke kurir saat barang sampai di alamat Anda.
+                    Pastikan uang pas ya!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="order-summary-heading"
+            className="mt-10 lg:mt-0 lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 self-start"
+          >
+            <div className="bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-100">
+              <h2
+                id="order-summary-heading"
+                className="text-lg font-semibold text-gray-900 border-b pb-4 mb-6"
+              >
+                Ringkasan Pesanan
+              </h2>
+
+              <div className="max-h-64 overflow-y-auto mb-6 pr-2">
+                {checkoutItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center py-3 border-b last:border-b-0 text-sm"
+                  >
+                    <div className="relative w-16 h-16 rounded-lg border overflow-hidden mr-3 flex-shrink-0">
+                      <Image
+                        src={item.image || "/images/placeholder-product.svg"}
+                        alt={item.title}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex-grow mr-4">
+                      <p className="font-medium text-gray-800 line-clamp-1">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Qty: {item.quantity} x Rp{" "}
+                        {item.price.toLocaleString("id-ID")}
+                      </p>
+                    </div>
+                    <p className="font-medium text-gray-800 whitespace-nowrap">
+                      Rp {(item.price * item.quantity).toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-3 border-t pt-4">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Subtotal</span>
+                  <span className="font-medium text-gray-900">
+                    Rp {subtotal.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">
+                    Ongkos Kirim (
+                    {shippingMethod === "regular"
+                      ? "Reguler"
+                      : shippingMethod === "express"
+                        ? "Express"
+                        : "Same Day"}
+                    )
+                  </span>
+                  <span className="font-medium text-gray-900">
+                    Rp {shippingCostCheckout.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="flex justify-between text-base font-semibold pt-3 mt-3 border-t">
+                  <span className="text-gray-900">Total Pembayaran</span>
+                  <span className="text-teal-600">
+                    Rp {grandTotalCheckout.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 text-sm flex items-center justify-between text-gray-500 pb-2">
+                <span>
+                  {checkoutItems.reduce((sum, i) => sum + i.quantity, 0)} item
+                </span>
+                <button
+                  type="button"
+                  onClick={() => router.push("/cart")}
+                  className="text-teal-600 hover:text-teal-700 text-sm"
+                >
+                  Edit Keranjang
+                </button>
+              </div>
+
+              <div className="mt-6">
+                <button
+                  type="submit"
+                  disabled={
+                    isPlacingOrder ||
+                    checkoutItems.length === 0 ||
+                    sessionStatus !== "authenticated"
+                  }
+                  className="w-full bg-teal-600 rounded-lg py-3.5 px-4 text-white font-medium hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 flex items-center justify-center disabled:opacity-70 transition-colors"
+                >
+                  {isPlacingOrder ? (
+                    <>
+                      <FiLoader className="animate-spin mr-2" />
+                      <span>Memproses...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FiLock className="mr-2" />
+                      <span>Selesaikan Pesanan</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="mt-4 flex items-center justify-center text-xs text-gray-500 px-2">
+                <FiLock className="mr-1 text-gray-400" />
+                <span>Pembayaran 100% aman dan terenkripsi</span>
+              </div>
+            </div>
+
+            <div className="mt-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
+              <h4 className="font-medium text-gray-800 mb-2">Butuh bantuan?</h4>
+              <p className="text-sm text-gray-600 mb-2">
+                Jika Anda memiliki pertanyaan tentang pesanan atau proses
+                checkout.
+              </p>
+              <a
+                href="#"
+                className="text-sm text-teal-600 hover:text-teal-700 font-medium inline-flex items-center"
+              >
+                Hubungi customer service{" "}
+                <FiArrowLeft className="ml-1 transform rotate-180" />
+              </a>
+            </div>
+          </section>
+        </form>
+      </div>
+    </div>
+  );
+}

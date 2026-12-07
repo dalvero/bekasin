@@ -1,0 +1,496 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                          String                   @id @default(cuid())
+  name                        String?
+  email                       String?                  @unique
+  emailVerified               DateTime?
+  image                       String?
+  password                    String?
+  provider                    String?
+  providerId                  String?
+  role                        String?
+  bio                         String?
+  phoneNumber                 String?
+  sellerApplicationData       Json?
+  sellerApplicationNotes      String?
+  sellerApplicationReviewedAt DateTime?
+  sellerApplicationReviewerId String?
+  sellerApplicationStatus     SellerApplicationStatus? @default(NONE)
+  createdAt                   DateTime                 @default(now())
+  accounts                    Account[]
+  addresses                   Address[]                @relation("UserAddresses")
+  bookmarks                   Bookmark[]
+  orders                      Order[]                  @relation("UserOrders")
+  productsSold                Product[]                @relation("SoldProducts")
+  Review                      Review[]
+  sessions                    Session[]
+  storeProfile                StoreProfile?
+  wishlist                    WishlistItem[]           @relation("UserWishlist")
+  partner                     Partner?
+storeOfferedMaterials       StoreOffer[]
+csMessages CsMessage[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  title            String
+  description      String
+  price            Int
+  condition        Condition
+  category         String
+  subcategory      String?
+  images           Json
+  stock            Int              @default(1)
+  isPublished      Boolean          @default(false)
+  isSold           Boolean          @default(false)
+  sellerId         String
+  locationCity     String?
+  locationProvince String?
+  meetupAvailable  Boolean          @default(false)
+  brand            String?
+  yearOfPurchase   Int?
+  usageDuration    String?
+  reasonForSelling String?
+  defects          String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  publishedAt      DateTime?
+  soldAt           DateTime?
+  views            Int              @default(0)
+  orderItems       OrderItem[]
+  seller           User             @relation("SoldProducts", fields: [sellerId], references: [id], onDelete: Cascade)
+  variants         ProductVariant[]
+  reviews          Review[]         @relation("ProductReviews")
+  wishlistItems    WishlistItem[]   @relation("ProductWishlisted")
+
+  @@index([sellerId])
+  @@index([category])
+  @@index([isPublished, isSold])
+  @@index([price])
+  @@index([title])
+  @@index([createdAt])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  addedAt   DateTime @default(now())
+  product   Product  @relation("ProductWishlisted", fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation("UserWishlist", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  rating     Int
+  comment    String
+  productId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  customerId String
+  images     String[] @default([])
+  response   String?
+  User       User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product    Product  @relation("ProductReviews", fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([customerId])
+  Partner Partner[]
+}
+
+model ProductVariant {
+  id              String  @id @default(cuid())
+  productId       String
+  optionName      String
+  optionValue     String
+  image           String?
+  additionalPrice Int     @default(0)
+  stock           Int?
+  sku             String? @unique
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, optionName, optionValue])
+  @@index([productId])
+}
+
+model StoreProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  storeName   String
+  slug        String   @unique
+  logoUrl     String?
+  bannerUrl   String?
+  description String?
+  location    String?
+  contactInfo Json?
+  socialMedia Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  latitude    Float?
+  longitude   Float?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  totalAmount     Float
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  userEmail       String
+  status          String      @default("pending")
+  
+  // TAMBAH FIELD BARU INI:
+  customerName    String?
+  shippingAddress String?
+  phoneNumber     String?
+  shippingCost    Float       @default(0)
+  shippingMethod  String?
+  paymentMethod   String?
+  orderNotes      String?
+  
+  user            User        @relation("UserOrders", fields: [userEmail], references: [email])
+  items           OrderItem[]
+  
+  @@index([userEmail])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  articles  Article[]
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  articles  Article[] @relation("ArticleTags")
+}
+
+model Article {
+  id               String        @id @default(cuid())
+  title            String
+  slug             String        @unique
+  content          String
+  excerpt          String?
+  mainImageUrl     String?
+  mainImageAlt     String?
+  mainImageCaption String?
+  authorName       String
+  authorImageUrl   String?
+  status           ArticleStatus @default(DRAFT)
+  publishedAt      DateTime?
+  categoryId       String?
+  views            Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  location         String?
+  sourceName       String?
+  sourceUrl        String?
+  category         Category?     @relation(fields: [categoryId], references: [id])
+  bookmarks        Bookmark[]
+  tags             Tag[]         @relation("ArticleTags")
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+}
+
+model Address {
+  id            String   @id @default(cuid())
+  label         String
+  recipientName String
+  phoneNumber   String
+  fullAddress   String
+  city          String
+  province      String
+  postalCode    String
+  isPrimary     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userEmail     String
+  user          User     @relation("UserAddresses", fields: [userEmail], references: [email])
+
+  @@index([userEmail])
+}
+
+enum SellerApplicationStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Condition {
+  NEW_SEALED
+  LIKE_NEW
+  VERY_GOOD
+  GOOD
+  FAIR
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  REFUNDED
+  PENDING
+}
+
+enum PartnerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Partner {
+  id            String        @id @default(cuid())
+  createdAt     DateTime      @default(now())
+  status        PartnerStatus   @default(PENDING)
+  userId        String        @unique
+  updatedAt     DateTime      @updatedAt
+  description   String        @db.Text
+  location      String
+  latitude      Float
+  longitude     Float
+  businessName  String
+  phoneNumber   String
+  email         String
+  website       String?
+  instagram     String?
+  facebook      String?
+  image         String?
+  address       String        @db.Text
+  expertise     Json          @default("[]")
+  notificationSettings Json?   @default("{\"newMessage\": true, \"orderUpdates\": true, \"marketingEmails\": false}")
+
+  // Relations
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  works         PartnerWork[]
+  reviews       Review[]
+  materials     MaterialNeed[]
+  services      Service[]
+  reviewedAt    DateTime?
+
+  @@index([userId])
+}
+
+model PartnerWork {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  images      String[]
+  category    String
+  tags        String[]
+  partnerId   String
+  views       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  partner     Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+  @@index([category])
+}
+
+model MaterialNeed {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  quantity    String?
+  unit        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  partnerId   String
+  partner     Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+}
+model StoreOffer {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  quantity    String?
+  unit        String?
+  imageUrls   String[] @default([])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sellerId    String
+  seller      User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  price       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  partnerId   String
+  partner     Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
+}
+
+model KecamatanDetail {
+  id             String    @id @default(cuid())
+  nama           String    @unique
+  kabupatenKota  String?
+  deskripsi      String?   @db.Text
+  sejarahSingkat String?   @db.Text
+  
+  luasWilayah    Float?    
+  jumlahPenduduk Int?      
+  
+  jumlahKelurahan Int?
+  jumlahDesa      Int?
+  
+  potensiUtama   Json?     
+  kantorAlamat   String?
+  kantorTelepon  String?
+  kantorEmail    String?
+  websiteResmi   String?
+
+  logoKecamatanUrl String?
+  bannerKecamatanUrl String?
+  galeriFotoUrls Json?     
+
+  totalTokoDiArea      Int?      @default(0)
+  totalMitraDiArea     Int?      @default(0)
+  kategoriProdukPopuler Json?    
+  layananMitraPopuler  Json?    
+  ratingRataRataToko   Float?    
+  ratingRataRataMitra  Float?    
+
+  dataTambahan   Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([nama])
+  @@map("kecamatan_details")
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  title     String?   
+  imageUrl  String   
+  linkUrl   String?  
+  isActive  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  @@index([isActive]) 
+}
+
+model CsMessage {
+  id         String   @id @default(cuid())
+  message    String
+  status     CsStatus @default(UNREAD)
+  adminReply String?
+  adminEmail String?
+  createdAt  DateTime @default(now())
+  repliedAt  DateTime?
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([status])
+}
+
+enum CsStatus {
+  UNREAD
+  READ  
+  REPLIED
+}

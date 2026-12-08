@@ -127,13 +127,13 @@ const SearchBar: React.FC<SearchBarProps> = ({
     }
   };
 
-  // Handle search submit
+  // Tangani submit pencarian
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     submitSearch(searchQuery);
   };
 
-  // Handle suggestion click
+  // Tangani klik saran
   const handleSuggestionClick = (suggestion: SearchSuggestion) => {
     setSearchQuery(suggestion.query);
     submitSearch(suggestion.query);
@@ -206,7 +206,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         </div>
       </form>
 
-      {/* Dynamic Suggestions Dropdown */}
+      {/* Dropdown saran dinamis */}
       {showSuggestions && (suggestions.length > 0 || loading) && (
         <div className="absolute mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-2">
           {loading && (

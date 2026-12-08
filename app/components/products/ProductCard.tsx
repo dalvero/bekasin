@@ -5,7 +5,7 @@ import { FiHeart, FiShare2, FiShoppingCart } from "react-icons/fi";
 import { useCartStore } from "@/app/store/cartStore";
 import { toast } from "react-hot-toast";
 
-// Extend the addToCart type to include store info
+// Perluas tipe addToCart dengan info toko
 interface AddToCartProduct {
   id: string;
   title: string;
@@ -34,7 +34,7 @@ interface ProductCardProps {
       name: string;
     };
   };
-  // Optional props for wishlist functionality
+  // Props opsional untuk fitur wishlist
   isInWishlist?: boolean;
   onWishlistToggle?: (productId: string) => void;
   hideWishlistButton?: boolean;
@@ -57,7 +57,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     if (onWishlistToggle) {
       onWishlistToggle(product.id);
     } else {
-      // Default wishlist functionality
+      // Fitur wishlist default
       try {
         const method = isInWishlist ? "DELETE" : "POST";
         const response = await fetch("/api/wishlist", {
@@ -148,7 +148,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <div className="group relative">
-      {/* SVG Condition Label - Outside Card */}
+      {/* Label kondisi SVG - di luar kartu */}
       {product.condition && (
         <div className="absolute top-24 -left-2 flex items-center z-10 pointer-events-none">
           <Image
@@ -164,13 +164,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       )}
 
-      {/* Product Card */}
+      {/* Kartu produk */}
       <div className="bg-white rounded-xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col h-full">
         <Link
           href={`/products/${product.slug || product.id}`}
           className="flex flex-col h-full cursor-pointer"
         >
-          {/* Image Container */}
+          {/* Wadah gambar */}
           <div className="relative aspect-square bg-gray-50 overflow-hidden">
             <Image
               src={
@@ -187,10 +187,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
               }}
             />
 
-            {/* Overlay Actions - Show on hover */}
+            {/* Aksi overlay - tampil saat hover */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-            {/* Top Actions */}
+            {/* Aksi atas */}
             <div className="absolute top-2 right-2 z-20 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-300">
               {!hideWishlistButton && (
                 <button
@@ -220,16 +220,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           </div>
 
-          {/* Content */}
+          {/* Konten */}
           <div className="p-3 flex flex-col flex-grow">
-            {/* Category */}
+            {/* Kategori */}
             {product.category && (
               <span className="inline-block self-start px-2 py-0.5 bg-teal-50 text-teal-700 text-[10px] font-medium rounded-full mb-2">
                 {product.category}
               </span>
             )}
 
-            {/* Title */}
+            {/* Judul */}
             <h3
               className="text-sm font-medium text-gray-800 group-hover:text-teal-600 transition-colors mb-1 line-clamp-2 leading-snug"
               title={product.title}
@@ -237,7 +237,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               {product.title}
             </h3>
 
-            {/* Seller */}
+            {/* Penjual */}
             {(product.sellerInfo ||
               product.sellerName ||
               product.storeName) && (
@@ -249,7 +249,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               </p>
             )}
 
-            {/* Price */}
+            {/* Harga */}
             <div className="mt-auto">
               <p className="text-base font-bold text-red-600">
                 Rp {product.price.toLocaleString("id-ID")}
@@ -257,7 +257,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           </div>
 
-          {/* Add to Cart Button */}
+          {/* Tombol tambah keranjang */}
           <div className="px-3 pb-3">
             <button
               onClick={handleAddToCart}

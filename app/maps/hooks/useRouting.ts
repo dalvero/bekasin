@@ -26,13 +26,13 @@ export const useRouting = ({
   const routingManagerRef = useRef<RoutingManager | null>(null);
   const stylesInjectedRef = useRef<boolean>(false);
 
-  // Initialize routing manager when map is available
+  // Inisialisasi routing manager saat peta siap
   useEffect(() => {
     if (!map || !enabled) {
       return;
     }
 
-    // Inject CSS styles for route info markers (only once)
+    // Sisipkan CSS untuk marker info rute (sekali saja)
     if (!stylesInjectedRef.current) {
       const styleElement = document.createElement("style");
       styleElement.textContent = routeInfoStyles;
@@ -40,10 +40,10 @@ export const useRouting = ({
       stylesInjectedRef.current = true;
     }
 
-    // Create routing manager
+    // Buat routing manager
     routingManagerRef.current = new RoutingManager(map);
 
-    // Cleanup function
+    // Fungsi cleanup
     return () => {
       if (routingManagerRef.current) {
         routingManagerRef.current.destroy();
@@ -52,7 +52,7 @@ export const useRouting = ({
     };
   }, [map, enabled]);
 
-  // Show route function
+  // Fungsi tampilkan rute
   const showRoute = async (
     lat: number,
     lng: number,
@@ -70,21 +70,21 @@ export const useRouting = ({
     }
   };
 
-  // Clear route function
+  // Fungsi hapus rute
   const clearRoute = (): void => {
     if (routingManagerRef.current) {
       routingManagerRef.current.clearRoute();
     }
   };
 
-  // Update user location function
+  // Fungsi perbarui lokasi pengguna
   const updateUserLocation = (lat: number, lng: number): void => {
     if (routingManagerRef.current) {
       routingManagerRef.current.updateUserLocation(lat, lng);
     }
   };
 
-  // Get current user location function
+  // Fungsi ambil lokasi pengguna saat ini
   const getCurrentUserLocation = (): [number, number] | null => {
     if (routingManagerRef.current) {
       return routingManagerRef.current.getCurrentUserLocation();

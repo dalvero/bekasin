@@ -149,7 +149,7 @@ const Navbar = () => {
                   onStartShopping={handleStartShopping}                  
                 />
 
-                {/* Notification Bell */}
+                {/* Ikon notifikasi */}
                 <div
                   className="relative"
                   onMouseEnter={() => setIsNotificationDropdownOpen(true)}
@@ -277,7 +277,7 @@ const Navbar = () => {
                 )}
             </div>
 
-            {/* Mobile Menu Toggle */}
+            {/* Toggle menu mobile */}
             <div className="md:hidden flex items-center">
               <button
                 type="button"
@@ -382,7 +382,7 @@ const Navbar = () => {
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Menu mobile */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div

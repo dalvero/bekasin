@@ -5,15 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiFilter } from "react-icons/fi";
 
-interface Work {
-  id: string;
-  title: string;
-  description: string;
-  images: string[];
-  category: string;
-  tags: string[];
-  createdAt: string;
-}
+import type { PartnerWork as Work } from "@/types/partner";
 
 export default function WorksPage() {
   const [works, setWorks] = useState<Work[]>([]);

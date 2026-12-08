@@ -14,7 +14,7 @@ import {
 } from "react-icons/fi";
 import type { SellerOrderListItem } from "@/types"; // Impor tipe ini dari global types
 
-// Define order status constants
+// Konstanta status pesanan
 const ORDER_STATUS = {
   PENDING: "PENDING",
   PROCESSING: "PROCESSING",

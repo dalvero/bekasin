@@ -149,7 +149,7 @@ export default function ProductDetailPage() {
     toast.success("Produk berhasil ditambahkan ke keranjang!");
   };
 
-  // --- Render Logic ---
+  // --- Logika Render ---
   if (loading) return <SkeletonDetail />;
   if (error)
     return (

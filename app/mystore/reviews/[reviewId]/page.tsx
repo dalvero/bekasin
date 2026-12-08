@@ -14,20 +14,7 @@ import {
   FiImage,
 } from "react-icons/fi";
 
-interface Review {
-  id: string;
-  productId: string;
-  productName: string;
-  productImage: string;
-  customerId: string;
-  customerName: string;
-  rating: number;
-  comment: string;
-  images?: string[];
-  response?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { SellerReview as Review } from "@/types/product";
 
 export default function ReviewDetailPage() {
   const { data: session, status } = useSession();
@@ -176,10 +163,10 @@ export default function ReviewDetailPage() {
           </h1>
         </div>
 
-        {/* Review Detail */}
+        {/* Detail Ulasan */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-6">
-            {/* Product Info */}
+            {/* Info Produk */}
             <div className="flex items-start gap-4 mb-6">
               <img
                 src={review.productImage}
@@ -231,7 +218,7 @@ export default function ReviewDetailPage() {
               </div>
             </div>
 
-            {/* Comment */}
+            {/* Komentar */}
             <div className="mb-6">
               <h3 className="text-sm font-medium text-gray-900 mb-3">
                 Komentar Pelanggan
@@ -241,7 +228,7 @@ export default function ReviewDetailPage() {
               </p>
             </div>
 
-            {/* Review Images */}
+            {/* Foto Ulasan */}
             {review.images && review.images.length > 0 && (
               <div className="mb-6">
                 <h3 className="text-sm font-medium text-gray-900 mb-3 flex items-center">
@@ -261,7 +248,7 @@ export default function ReviewDetailPage() {
               </div>
             )}
 
-            {/* Response Section */}
+            {/* Bagian Respon */}
             <div className="border-t border-gray-200 pt-6">
               <h3 className="text-sm font-medium text-gray-900 mb-4">
                 Respon Penjual
@@ -297,7 +284,7 @@ export default function ReviewDetailPage() {
                 </div>
               )}
 
-              {/* Response Form */}
+              {/* Form Respon */}
               {showResponseForm && (
                 <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <form onSubmit={handleResponseSubmit} className="space-y-4">

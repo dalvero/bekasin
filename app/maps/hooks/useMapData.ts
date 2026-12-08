@@ -67,7 +67,7 @@ export const useMapData = (mapRef: React.MutableRefObject<L.Map | null>) => {
             icon: markerIcon,
           });
 
-          // Use the updated popup template
+          // Pakai template popup terbaru
           const popupContent = createPopupContent.store(store);
 
           marker.bindPopup(popupContent, {
@@ -115,7 +115,7 @@ export const useMapData = (mapRef: React.MutableRefObject<L.Map | null>) => {
             icon: markerIcon,
           });
 
-          // Use the updated popup template
+          // Pakai template popup terbaru
           const popupContent = createPopupContent.partner(partner);
 
           marker.bindPopup(popupContent, {

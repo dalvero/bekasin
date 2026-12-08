@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const flexible = searchParams.get("flexible") === "true";
     const all = searchParams.get("all") === "true";
 
-    // Return all products for client-side filtering
+    // Kembalikan semua produk untuk filter di client
     if (all) {
       const allProducts = await prisma.product.findMany({
         where: {
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // ALWAYS use flexible search (contains) - no more exact match
+    // Selalu gunakan pencarian fleksibel (contains), tanpa exact match
     const products = await prisma.product.findMany({
       where: {
         AND: [{ isPublished: true }, { isSold: false }],
@@ -81,19 +81,19 @@ export async function GET(request: NextRequest) {
         category: true,
         subcategory: true,
       },
-      take: 50, // Increase limit
+      take: 50, // Tambah batas hasil
       orderBy: [
-        // Prioritize exact title matches first
+        // Prioritaskan kecocokan judul persis terlebih dahulu
         {
           title: "asc",
         },
       ],
     });
 
-    // Transform images from Json to string for frontend
+    // Ubah images dari JSON ke string untuk frontend
     const transformedProducts = products.map((product) => ({
       id: product.id,
-      name: product.title, // Map title to name for frontend
+      name: product.title, // Petakan title ke name untuk frontend
       description: product.description,
       price: product.price,
       image:

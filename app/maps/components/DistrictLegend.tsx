@@ -9,27 +9,28 @@ export const DistrictLegend: React.FC<DistrictLegendProps> = ({
   districts,
 }) => {
   return (
-    <div id="legenda-kecamatan" className="p-[12px] -mt-4 rounded-xl">
-      <div className="h-[40vh] sm:h-[72vh] w-full rounded-lg bg-white shadow-lg p-4">
-        <h4 className="font-medium mb-3">Daftar Kecamatan : </h4>
-        <div className="space-y-2 max-h-[210px] sm:max-h-[62vh] overflow-y-auto">
-          {districts.sort().map((name) => {
-            const colors = getDistrictColor(name);
-            return (
-              <div key={name} className="flex items-center gap-2">
-                <div
-                  style={{
-                    background: colors.fillColor,
-                    width: "10px",
-                    height: "10px",
-                    borderRadius: "2px",
-                  }}
-                />
-                <span className="text-sm">{name}</span>
-              </div>
-            );
-          })}
-        </div>
+    <div className="h-[36vh] lg:h-[calc(100vh-225px)] min-h-[380px] w-full rounded-xl bg-white shadow-md border border-gray-100 p-3.5 flex flex-col">
+      <h4 className="font-semibold text-sm text-gray-800 mb-2.5 flex-shrink-0">
+        Daftar Kecamatan :
+      </h4>
+      <div className="space-y-1.5 flex-1 overflow-y-auto pr-1">
+        {[...districts].sort().map((name) => {
+          const colors = getDistrictColor(name);
+          return (
+            <div key={name} className="flex items-center gap-2">
+              <div
+                className="flex-shrink-0"
+                style={{
+                  background: colors.fillColor,
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "2px",
+                }}
+              />
+              <span className="text-xs text-gray-700">{name}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

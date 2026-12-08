@@ -11,20 +11,7 @@ import {
   FiSearch,
 } from "react-icons/fi";
 
-interface Review {
-  id: string;
-  productId: string;
-  productName: string;
-  productImage: string;
-  customerId: string;
-  customerName: string;
-  rating: number;
-  comment: string;
-  images?: string[];
-  response?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { SellerReview as Review } from "@/types/product";
 
 interface ReviewsStats {
   totalReviews: number;
@@ -100,7 +87,7 @@ export default function ReviewsPage() {
 
       if (!res.ok) throw new Error("Failed to submit response");
 
-      // Update the reviews list with the new response
+      // Perbarui daftar ulasan dengan respon baru
       setReviews((prevReviews) =>
         prevReviews.map((review) =>
           review.id === reviewId ? { ...review, response } : review
@@ -146,9 +133,9 @@ export default function ReviewsPage() {
           Ulasan Produk
         </h1>
 
-        {/* Filter Section */}
+        {/* Bagian Filter */}
         <div className="space-y-3">
-          {/* Search Bar */}
+          {/* Kolom Pencarian */}
           <div className="relative">
             <input
               type="text"
@@ -162,7 +149,7 @@ export default function ReviewsPage() {
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           </div>
 
-          {/* Filter Dropdowns */}
+          {/* Dropdown Filter */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <select
               value={filter.rating?.toString() || ""}
@@ -346,12 +333,12 @@ export default function ReviewsPage() {
                   </div>
                 </div>
 
-                {/* Comment */}
+                {/* Komentar */}
                 <div className="text-sm text-gray-600 leading-relaxed">
                   {review.comment}
                 </div>
 
-                {/* Review Images */}
+                {/* Foto Ulasan */}
                 {review.images && review.images.length > 0 && (
                   <div className="flex gap-2 overflow-x-auto pb-2">
                     {review.images.map((image, index) => (
@@ -365,7 +352,7 @@ export default function ReviewsPage() {
                   </div>
                 )}
 
-                {/* Response Section */}
+                {/* Bagian Respon */}
                 {review.response ? (
                   <div className="pl-3 border-l-4 border-gray-200 bg-gray-50 p-3 rounded-r-lg">
                     <p className="text-sm font-medium text-gray-900 mb-1">

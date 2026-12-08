@@ -92,13 +92,13 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
     <div className="w-full py-6 sm:py-8 lg:py-10">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 lg:gap-6">
-          {/* Left Section*/}
+          {/* Bagian kiri */}
           <div
             className={`w-full flex flex-col gap-4 sm:gap-5 ${
               rightColumnArticles.length > 0 ? "lg:w-[70%]" : ""
             }`}
           >
-            {/* Featured Article */}
+            {/* Artikel utama */}
             {featuredArticle && (
               <Link
                 href={`/article/${featuredArticle.slug}`}
@@ -106,7 +106,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
               >
                 <div className="bg-white rounded-lg border border-gray-200 hover:shadow-lg transition-shadow duration-300 overflow-hidden h-auto">
                   <div className="flex flex-col md:flex-row h-full">
-                    {/* IMAGE - Mobile First */}
+                    {/* Gambar - mobile first */}
                     <div className="w-full md:w-1/2 h-48 sm:h-56 md:h-64 lg:h-72 relative order-1 md:order-2">
                       {featuredArticle.mainImageUrl ? (
                         <Image
@@ -126,7 +126,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
                       )}
                     </div>
 
-                    {/* Content */}
+                    {/* Konten */}
                     <div className="w-full md:w-1/2 p-4 sm:p-5 lg:p-6 flex flex-col justify-center order-2 md:order-1">
                       {featuredArticle.category && (
                         <div className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-2">
@@ -162,7 +162,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
               </Link>
             )}
 
-            {/* Small Articles Row */}
+            {/* Baris artikel kecil */}
             <div className="relative">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {getCurrentMiddleRowArticles().map((article) => (
@@ -219,7 +219,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
                 ))}
               </div>
 
-              {/* Navigation Buttons - Hidden on mobile, show on larger screens */}
+              {/* Tombol navigasi - sembunyikan di mobile, tampilkan di layar besar */}
               {totalPages > 1 && (
                 <div className="hidden lg:block">
                   <button
@@ -247,7 +247,7 @@ const ArticleSection: React.FC<ArticleSectionProps> = ({ articles }) => {
             </div>
           </div>
 
-          {/* Right Section */}
+          {/* Bagian kanan */}
           {rightColumnArticles.length > 0 && (
             <div className="w-full lg:w-[30%] flex flex-col gap-3 sm:gap-4">
               {rightColumnArticles.map((article) => (

@@ -5,7 +5,7 @@ import "next-auth";
 
 declare module "next-auth" {
   /**
-   * Extend the built-in session types
+   * Perluas tipe session bawaan
    */
   interface Session {
     user: {
@@ -19,7 +19,7 @@ declare module "next-auth" {
   }
 
   /**
-   * Extend the built-in user types
+   * Perluas tipe user bawaan
    */
   interface User {
     id: string;

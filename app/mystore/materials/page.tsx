@@ -200,7 +200,7 @@ export default function MyStoreMaterialsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br rounded-lg  py-2 px-2 sm:px-2 lg:px-2">
       <div className="max-w-full mx-auto">
-        {/* Header Section */}
+        {/* Bagian Header */}
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -226,7 +226,7 @@ export default function MyStoreMaterialsPage() {
           </div>
         </div>
 
-        {/* Materials Grid/List */}
+        {/* Daftar Material */}
         {isLoading && materials.length === 0 ? (
           <div className="text-center py-10">
             <FiLoader className="w-8 h-8 animate-spin text-teal-600 mx-auto mb-3" />
@@ -297,7 +297,7 @@ export default function MyStoreMaterialsPage() {
         )}
       </div>
 
-      {/* Modal Form */}
+      {/* Form Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/10 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in-50">
           <div className="bg-white rounded-xl max-w-lg w-full shadow-2xl animate-in zoom-in-90">

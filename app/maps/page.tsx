@@ -5,10 +5,10 @@ import dynamic from "next/dynamic";
 // Skeleton yang muncul saat MapDisplay sedang di-load
 const MapsPageSkeleton = () => (
   <div className="animate-pulse">
-    {/* Search bar skeleton */}
+    {/* Skeleton bilah pencarian */}
     <div className="h-12 bg-gray-200 rounded-xl mb-3" />
 
-    {/* Controls skeleton */}
+    {/* Skeleton kontrol */}
     <div className="flex flex-col lg:flex-row gap-2 mb-2">
       <div className="h-10 w-full lg:w-48 bg-gray-200 rounded-xl" />
       <div className="h-10 w-full lg:w-40 bg-gray-200 rounded-xl" />
@@ -16,7 +16,7 @@ const MapsPageSkeleton = () => (
       <div className="h-10 w-full lg:w-32 bg-gray-200 rounded-xl" />
     </div>
 
-    {/* Map + Legend skeleton */}
+    {/* Skeleton peta + legenda */}
     <div className="flex flex-col lg:flex-row gap-2">
       <div className="flex-1 mt-2 p-1 mb-4 rounded-xl shadow-sm">
         <div
@@ -33,7 +33,7 @@ const MapsPageSkeleton = () => (
       </div>
     </div>
 
-    {/* Shimmer keyframes */}
+    {/* Keyframes shimmer */}
     <style jsx>{`
       @keyframes shimmer {
         0% { transform: translateX(-100%); }
@@ -50,7 +50,7 @@ const MapComponent = dynamic(() => import("@/app/maps/components/MapDisplay"), {
 
 const MapsPage = () => {
   return (
-    <div className="w-full max-w-[960px] mx-auto px-4 sm:px-6 pt-5 pb-8">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-4">
       <MapComponent />
     </div>
   );

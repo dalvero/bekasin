@@ -24,7 +24,7 @@ import type {
   UploadingImageFile,
 } from "@/types";
 
-// Type definitions for Leaflet
+// Definisi tipe untuk Leaflet
 type LeafletType = typeof import("leaflet");
 type LeafletMap = import("leaflet").Map;
 type LeafletMarker = import("leaflet").Marker;
@@ -50,7 +50,7 @@ export default function StoreSettingsPage() {
   const [showMap, setShowMap] = useState(false);
   const [mapCenter, setMapCenter] = useState<[number, number]>([
     -6.2088, 106.8456,
-  ]); // Default to Jakarta
+  ]); // Default ke Jakarta
   const [markerPosition, setMarkerPosition] = useState<[number, number] | null>(
     null
   );
@@ -85,7 +85,7 @@ export default function StoreSettingsPage() {
   const [bannerFileToUpload, setBannerFileToUpload] =
     useState<UploadingImageFile | null>(null);
 
-  // Function to generate default slug - defined outside useEffect to avoid dependency issues
+  // Buat slug default di luar useEffect agar tidak memicu masalah dependensi
   const generateDefaultSlug = (name: string, userIdSuffix: string) => {
     if (!name) return "";
     return (
@@ -97,7 +97,7 @@ export default function StoreSettingsPage() {
     );
   };
 
-  // Import Leaflet dynamically when map is shown
+  // Impor Leaflet secara dinamis saat peta ditampilkan
   useEffect(() => {
     if (showMap && !L) {
       import("leaflet").then((leaflet) => {
@@ -106,13 +106,13 @@ export default function StoreSettingsPage() {
     }
   }, [showMap, L]);
 
-  // Function to initialize map
+  // Fungsi inisialisasi peta
   const initializeMap = () => {
     if (!showMap || !L) return;
 
-    // Create map if it doesn't exist
+    // Buat peta jika belum ada
     if (!map) {
-      // Small delay to ensure container is ready
+      // Jeda singkat agar kontainer siap
       setTimeout(() => {
         try {
           const mapContainer = document.getElementById("map");
@@ -134,7 +134,7 @@ export default function StoreSettingsPage() {
             dragging: true,
           }).setView(mapCenter, 13);
 
-          // Add tile layer with better styling
+          // Tambahkan tile layer peta
           L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             attribution:
               '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -142,7 +142,7 @@ export default function StoreSettingsPage() {
             minZoom: 3,
           }).addTo(mapInstance);
 
-          // Add click handler
+          // Tambahkan handler klik
           mapInstance.on("click", (e: LeafletMouseEvent) => {
             const { lat, lng } = e.latlng;
             setMarkerPosition([lat, lng]);
@@ -152,7 +152,7 @@ export default function StoreSettingsPage() {
               longitude: lng,
             }));
 
-            // Update marker
+            // Perbarui marker
             if (marker) {
               marker.setLatLng([lat, lng]);
             } else {
@@ -165,7 +165,7 @@ export default function StoreSettingsPage() {
 
           setMap(mapInstance);
 
-          // Add initial marker if coordinates exist
+          // Tambahkan marker awal jika koordinat tersedia
           if (markerPosition) {
             const initialMarker = L.marker(markerPosition, { icon: customIcon })
               .bindPopup("Lokasi Toko")
@@ -173,7 +173,7 @@ export default function StoreSettingsPage() {
             setMarker(initialMarker);
           }
 
-          // Force a resize to ensure map renders correctly
+          // Paksa resize agar peta terender dengan benar
           setTimeout(() => {
             mapInstance.invalidateSize();
           }, 100);
@@ -185,7 +185,7 @@ export default function StoreSettingsPage() {
     }
   };
 
-  // Cleanup map when modal closes
+  // Bersihkan peta saat modal ditutup
   useEffect(() => {
     if (!showMap && map) {
       map.remove();
@@ -194,21 +194,21 @@ export default function StoreSettingsPage() {
     }
   }, [showMap, map]);
 
-  // Initialize map when modal opens and Leaflet is loaded
+  // Inisialisasi peta saat modal terbuka dan Leaflet siap
   useEffect(() => {
     if (showMap && L) {
-      // Small delay to ensure DOM is ready
+      // Jeda singkat agar DOM siap
       setTimeout(initializeMap, 100);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showMap, L]);
 
-  // Function to get current location with better error handling
+  // Ambil lokasi saat ini dengan penanganan error
   const getCurrentLocation = () => {
     if (!L) return;
 
     setIsLoadingLocation(true);
-    setError(null); // Clear any previous errors
+    setError(null); // Hapus error sebelumnya
 
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
@@ -223,9 +223,9 @@ export default function StoreSettingsPage() {
             longitude: lng,
           }));
 
-          // Update map view if it exists
+          // Perbarui tampilan peta jika sudah ada
           if (map) {
-            map.setView([lat, lng], 15); // Zoom level 15 for better detail
+            map.setView([lat, lng], 15); // Level zoom 15 untuk detail lebih jelas
             if (marker) {
               marker.setLatLng([lat, lng]);
             } else {
@@ -311,7 +311,7 @@ export default function StoreSettingsPage() {
             latitude: data.latitude || null,
             longitude: data.longitude || null,
           });
-          // Set marker position if coordinates exist
+          // Atur posisi marker jika koordinat tersedia
           if (data.latitude && data.longitude) {
             setMarkerPosition([data.latitude, data.longitude]);
             setMapCenter([data.latitude, data.longitude]);
@@ -531,7 +531,7 @@ export default function StoreSettingsPage() {
           throw new Error(result.error || "Data tidak valid.");
         }
         if (res.status === 409 && result.details?.slug) {
-          // Conflict untuk slug
+          // Konflik slug
           setValidationErrors({ slug: result.details.slug });
           throw new Error(result.error || "Slug toko sudah digunakan.");
         }
@@ -555,7 +555,7 @@ export default function StoreSettingsPage() {
   };
 
   if (sessionStatus === "loading" || initialLoading) {
-    /* ... Loading UI ... */
+    /* ... UI Loading ... */
     return (
       <div className="p-6 text-center">
         <FiLoader className="animate-spin mx-auto text-2xl text-teal-500" />{" "}
@@ -601,9 +601,9 @@ export default function StoreSettingsPage() {
             </div>
           </div>
 
-          {/* Main Content */}
+          {/* Konten Utama */}
           <div className="p-6">
-            {/* Alert Messages */}
+            {/* Pesan Peringatan */}
             {error && (
               <div className="mb-6 flex items-center p-4 bg-red-50 border border-red-200 rounded-md text-red-700">
                 <FiAlertCircle className="h-5 w-5 mr-3 flex-shrink-0" />
@@ -619,7 +619,7 @@ export default function StoreSettingsPage() {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-8">
-              {/* Store Identity Section */}
+              {/* Bagian Identitas Toko */}
               <div className="bg-gray-50 p-6 rounded-lg space-y-6">
                 <h2 className="text-lg font-medium text-gray-900">
                   Identitas Toko
@@ -718,13 +718,13 @@ export default function StoreSettingsPage() {
                 </div>
               </div>
 
-              {/* Store Media Section */}
+              {/* Bagian Media Toko */}
               <div className="bg-gray-50 p-6 rounded-lg space-y-6">
                 <h2 className="text-lg font-medium text-gray-900">
                   Media Toko
                 </h2>
 
-                {/* Logo Upload */}
+                {/* Unggah Logo */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Logo Toko
@@ -777,7 +777,7 @@ export default function StoreSettingsPage() {
                   </div>
                 </div>
 
-                {/* Banner Upload */}
+                {/* Unggah Banner */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Banner Toko
@@ -842,7 +842,7 @@ export default function StoreSettingsPage() {
                 </div>
               </div>
 
-              {/* Contact Information Section */}
+              {/* Bagian Informasi Kontak */}
               <div className="bg-gray-50 p-6 rounded-lg space-y-6">
                 <h2 className="text-lg font-medium text-gray-900">
                   Informasi Kontak
@@ -942,7 +942,7 @@ export default function StoreSettingsPage() {
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Tombol Simpan */}
               <div className="flex justify-end pt-6">
                 <button
                   type="submit"
@@ -972,7 +972,7 @@ export default function StoreSettingsPage() {
         </div>
       </div>
 
-      {/* Map Modal with improved styling */}
+      {/* Modal Peta */}
       {showMap && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-0 md:p-4 backdrop-blur-xs">
           <div className="bg-white md:rounded-xl max-w-5xl w-full h-full max-h-screen md:h-[90vh] md:max-h-[90vh] flex flex-col shadow-[0_10px_25px_rgba(0,0,0,0.1)] overflow-hidden">

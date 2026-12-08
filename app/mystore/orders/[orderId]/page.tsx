@@ -51,7 +51,7 @@ export default function OrderDetailPage() {
       return;
     }
 
-    // Fetch order detail
+    // Ambil detail pesanan
     fetch(`/api/mystore/orders/${orderId}`)
       .then((res) => {
         if (!res.ok) throw new Error("Gagal memuat data pesanan");
@@ -140,7 +140,7 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Order Status */}
+      {/* Status Pesanan */}
       <div className="p-6 mb-8 bg-white rounded-lg shadow-sm">
         <h2 className="flex items-center mb-4 text-lg font-medium">
           <FiClipboard className="w-5 h-5 mr-2" />
@@ -199,7 +199,7 @@ export default function OrderDetailPage() {
         )}
       </div>
 
-      {/* Customer Info */}
+      {/* Info Pembeli */}
       <div className="p-6 mb-8 bg-white rounded-lg shadow-sm">
         <h2 className="flex items-center mb-4 text-lg font-medium">
           <FiUser className="w-5 h-5 mr-2" />
@@ -215,7 +215,7 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Order Items */}
+      {/* Item Pesanan */}
       <div className="p-6 mb-8 bg-white rounded-lg shadow-sm">
         <h2 className="flex items-center mb-4 text-lg font-medium">
           <FiPackage className="w-5 h-5 mr-2" />

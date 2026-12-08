@@ -19,7 +19,7 @@ export const tourSteps = [
   {
     target: "#fitur-kontrol-layer",
     content:
-      "Aktifkan berbagai layer informasi di sini! Anda bisa menampilkan lokasi Bank Sampah, Tempat Pembuangan Akhir (TPA), TPST 3R, dan lembaga terkait lainnya.",
+      "Aktifkan berbagai layer informasi di sini! Anda bisa menampilkan lokasi Bank Sampah, Tempat Pembuangan Akhir (TPA), dan TPST 3R.",
     placement: "bottom" as const,
     title: "2. Informasi Fasilitas Pengelolaan Sampah",
     disableBeacon: true,
@@ -56,7 +56,7 @@ export const tourSteps = [
     target: "#map",
     content:
       "Ini adalah area peta utama. Anda bisa berinteraksi dengan menggeser, zoom, dan mengklik pada batas wilayah kecamatan untuk melihat informasi singkatnya.",
-    placement: "top" as const,
+    placement: "center" as const,
     title: "6. Eksplorasi Peta Interaktif",
     disableBeacon: true,
     spotlightClicks: false,

@@ -74,7 +74,7 @@ const LeafletMapPageComponent = () => {
     });
   }, [sellers, searchQuery, selectedCategory]);
 
-  // Load Leaflet
+  // Muat Leaflet
   useEffect(() => {
     let isMounted = true;
     const loadLeaflet = async () => {
@@ -99,7 +99,7 @@ const LeafletMapPageComponent = () => {
     return () => { isMounted = false; };
   }, []);
 
-  // Initialize map with GeoJSON boundaries
+  // Inisialisasi peta dengan batas GeoJSON
   useEffect(() => {
     const mapState = mapRef.current;
     if (!leaflet || !mapContainerRef.current || mapState.mapInstance) return;
@@ -117,7 +117,7 @@ const LeafletMapPageComponent = () => {
 
       const tileLyr = leaflet.tileLayer(getLayerUrl("streets"), {}).addTo(map);
 
-      // Add GeoJSON district boundaries (same as /maps page)
+      // Tambah batas kecamatan GeoJSON (sama seperti halaman /maps)
       const geoJSONLayer = leaflet.geoJSON(malangBoundaries as any, {
         style: (feature: any) => {
           const districtName = feature?.properties?.wadmkc;
@@ -175,7 +175,7 @@ const LeafletMapPageComponent = () => {
       mapState.tileLayer = tileLyr;
       mapState.geoJSONLayer = geoJSONLayer;
 
-      // Fit bounds to GeoJSON
+      // Sesuaikan batas peta ke GeoJSON
       if (geoJSONLayer.getBounds().isValid()) {
         map.fitBounds(geoJSONLayer.getBounds(), { padding: [20, 20] });
       }
@@ -197,14 +197,14 @@ const LeafletMapPageComponent = () => {
     }
   }, [leaflet]);
 
-  // Update tile layer
+  // Perbarui tile layer
   useEffect(() => {
     if (isMapReady && mapRef.current.tileLayer) {
       mapRef.current.tileLayer.setUrl(getLayerUrl(selectedLayer));
     }
   }, [selectedLayer, isMapReady]);
 
-  // Update user location
+  // Perbarui lokasi pengguna
   useEffect(() => {
     if (!isMapReady || !mapRef.current.mapInstance || !leaflet || !userLocation) return;
     const map = mapRef.current.mapInstance;
@@ -234,7 +234,7 @@ const LeafletMapPageComponent = () => {
     }).addTo(map);
   }, [userLocation, selectedRadius, isMapReady, leaflet]);
 
-  // Update seller markers
+  // Perbarui marker penjual
   useEffect(() => {
     if (!isMapReady || !mapRef.current.mapInstance || !leaflet || !sellerIconRef.current) return;
 
@@ -263,7 +263,7 @@ const LeafletMapPageComponent = () => {
     markersRef.current = newMarkers;
   }, [filteredSellers, isMapReady, leaflet]);
 
-  // Fetch sellers
+  // Ambil data penjual
   useEffect(() => {
     const fetchSellers = async () => {
       setIsLoading(true);
@@ -307,7 +307,7 @@ const LeafletMapPageComponent = () => {
   return (
     <div className="relative w-full">
       <div className="relative w-full h-[450px] md:h-[550px] rounded-xl overflow-hidden shadow-xl border border-gray-200">
-        {/* Top Controls */}
+        {/* Kontrol atas */}
         <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
           <div className="relative">
             <button onClick={() => setShowSearch(!showSearch)} className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 w-9 flex items-center justify-center hover:bg-white transition-colors border border-gray-200">
@@ -378,7 +378,7 @@ const LeafletMapPageComponent = () => {
           </div>
         </div>
 
-        {/* Map */}
+        {/* Peta */}
         <div ref={mapContainerRef} className="h-full w-full" style={{ zIndex: 5 }}>
           {!isMapReady && (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-100 z-30">
@@ -390,7 +390,7 @@ const LeafletMapPageComponent = () => {
           )}
         </div>
 
-        {/* Location Button */}
+        {/* Tombol lokasi */}
         <button onClick={requestLocationPermission} disabled={isLocating || !isMapReady}
           className="absolute bottom-16 left-3 z-20 bg-white/95 backdrop-blur-sm rounded-lg p-2 shadow-md hover:bg-white transition-colors border border-gray-200 disabled:opacity-50">
           {isLocating ? (
@@ -400,7 +400,7 @@ const LeafletMapPageComponent = () => {
           )}
         </button>
 
-        {/* Bottom Bar */}
+        {/* Bar bawah */}
         {isMapReady && (
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between z-20">
             <div className="bg-white/95 backdrop-blur-sm px-3 py-2 rounded-lg text-xs shadow-md border border-gray-200 flex items-center gap-2">

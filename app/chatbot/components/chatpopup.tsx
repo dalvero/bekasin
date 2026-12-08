@@ -44,7 +44,7 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   botName = "Eco Helper",
   botAvatarUrl,
 }) => {
-  // All useState hooks at the top
+  // Semua hook useState di atas
   const [inputValue, setInputValue] = useState("");
   const [user, setUser] = useState<UserData | null>(null);
   const [currentView, setCurrentView] = useState<
@@ -52,11 +52,11 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   >("login");
   const [mounted, setMounted] = useState(false);
 
-  // All useRef hooks
+  // Semua hook useRef
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load session when component mounts
+  // Muat sesi saat komponen mount
   useEffect(() => {
     setMounted(true);
     const savedUser = localStorage.getItem("chatbot_user");
@@ -72,7 +72,7 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     }
   }, []);
 
-  // Scroll to bottom effect
+  // Efek scroll ke bawah
   useEffect(() => {
     if (isOpen && currentView === "chatbot") {
       scrollToBottom();
@@ -82,7 +82,7 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     }
   }, [isOpen, messages, currentView]);
 
-  // Early return for hydration mismatch prevention
+  // Return awal untuk mencegah hydration mismatch
   if (!mounted) {
     return (
       <div
@@ -99,16 +99,16 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   const handleLogin = (userData: UserData) => {
     setUser(userData);
     setCurrentView("selector");
-    // Save to localStorage
+    // Simpan ke localStorage
     localStorage.setItem("chatbot_user", JSON.stringify(userData));
   };
 
   const handleLogout = () => {
     setUser(null);
     setCurrentView("login");
-    // Remove from localStorage
+    // Hapus dari localStorage
     localStorage.removeItem("chatbot_user");
-    localStorage.removeItem("chatbot_cs_messages"); // also remove chat history
+    localStorage.removeItem("chatbot_cs_messages"); // hapus juga riwayat chat
   };
 
   const handleModeSelect = (mode: "chatbot" | "cs") => {
@@ -152,7 +152,7 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
       );
     }
 
-    // chatbot view
+    // tampilan chatbot
     return (
       <>
         <div className="chat-popup-header">

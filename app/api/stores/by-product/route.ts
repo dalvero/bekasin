@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Find product with seller info
+    // Cari produk beserta info penjual
     const product = await prisma.product.findUnique({
       where: {
         id: productId,
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Transform product data
+    // Ubah format data produk
     const transformedProduct = {
       id: product.id,
       name: product.title,
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
           : null,
     };
 
-    // Get store from seller
+    // Ambil toko dari penjual
     const stores = [];
     if (
       product.seller.storeProfile &&

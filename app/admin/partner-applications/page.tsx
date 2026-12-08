@@ -235,7 +235,7 @@ export default function PartnerApplicationsPage() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
-          {/* Mobile List */}
+          {/* Daftar Mobile */}
           <div className="block sm:hidden divide-y divide-gray-200">
             {partners.map((partner) => (
               <div key={partner.id} className="p-4 space-y-3">
@@ -284,7 +284,7 @@ export default function PartnerApplicationsPage() {
             ))}
           </div>
 
-          {/* Desktop Table */}
+          {/* Tabel Desktop */}
           <div className="hidden sm:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
@@ -356,7 +356,7 @@ export default function PartnerApplicationsPage() {
         </div>
       )}
 
-      {/* Detail Modal */}
+      {/* Modal Detail */}
       {selectedPartner && (
         <PartnerDetailModal
           partner={selectedPartner}

@@ -35,7 +35,7 @@ export default function KecamatanTable({
 
   return (
     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      {/* Desktop Table View */}
+      {/* Tampilan Tabel Desktop */}
       <div className="hidden md:block">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">

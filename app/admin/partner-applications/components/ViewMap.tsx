@@ -52,7 +52,7 @@ export default function ViewMap({ latitude, longitude }: ViewMapProps) {
 
     const handleResize = () => {
       if (mapRef.current) {
-        // Invalidate size when container size changes
+        // Perbarui ukuran peta saat ukuran kontainer berubah
         setTimeout(() => {
           mapRef.current?.invalidateSize();
         }, 100);

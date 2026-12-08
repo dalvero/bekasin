@@ -83,9 +83,9 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
           });
         }
 
-        // Format chat history
+        // Format riwayat chat
         data.messages.forEach((msg: CsMessage) => {
-          // User message
+          // Pesan user
           formattedMessages.push({
             id: `user-${msg.id}`,
             text: msg.message,

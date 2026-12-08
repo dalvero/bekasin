@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 
-const DynamicLeafletMap = dynamic(() => import("@/app/components/maps/page"), {
+const DynamicLeafletMap = dynamic(() => import("@/app/components/maps/HomeMapPreview"), {
   ssr: false,
   loading: () => (
     <div className="w-full h-[450px] md:h-[550px] bg-gray-100 rounded-xl animate-pulse flex items-center justify-center">
@@ -18,7 +18,7 @@ const DynamicLeafletMap = dynamic(() => import("@/app/components/maps/page"), {
 export default function ClientLeafletMap() {
   return (
     <div className="w-full">
-      {/* Map Section */}
+      {/* Bagian peta */}
       <DynamicLeafletMap />
     </div>
   );

@@ -58,7 +58,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
   const [storeProfile, setStoreProfile] = useState<StoreProfile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
-  // Fetch store profile data
+  // Ambil data profil toko
   useEffect(() => {
     const fetchStoreProfile = async () => {
       if (status === "authenticated" && session?.user?.id) {
@@ -80,7 +80,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
     fetchStoreProfile();
   }, [status, session?.user?.id]);
 
-  // Authentication check
+  // Cek autentikasi
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login?callbackUrl=/mystore");
@@ -102,7 +102,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
     }
   };
 
-  // Show loading state
+  // Tampilkan status loading
   if (
     status === "loading" ||
     (status === "authenticated" && isLoadingProfile)
@@ -119,7 +119,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Show nothing if not authenticated or not a seller
+  // Sembunyikan jika belum login atau bukan penjual
   if (
     status === "unauthenticated" ||
     (session && session.user?.role !== "SELLER")
@@ -135,7 +135,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:translate-x-0 lg:static lg:inset-0 flex flex-col`}
       >
-        {/* Sidebar Header */}
+        {/* Header Sidebar */}
         <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200 flex-shrink-0">
           <Link href="/mystore/store-settings" legacyBehavior>
             <a className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* Navigation */}
+        {/* Navigasi */}
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
           {navigationItems.map((item) => {
             const isActive =
@@ -201,7 +201,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        {/* Sidebar Footer */}
+        {/* Footer Sidebar */}
         <div className="p-4 border-t border-gray-200 flex-shrink-0">
           <Link
             href="/profile"
@@ -224,7 +224,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile Overlay */}
+      {/* Overlay Mobile */}
       {isSidebarOpen && (
         <div
           className="fixed inset-0 z-20 bg-black/40 bg-opacity-30 lg:hidden"
@@ -233,7 +233,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
         ></div>
       )}
 
-      {/* Main Content */}
+      {/* Konten Utama */}
       <div className="flex flex-col flex-1 w-0 overflow-hidden">
         {/* Header */}
         <header className="relative z-10 flex-shrink-0 flex h-16 bg-white shadow-md lg:shadow-none lg:border-b lg:border-gray-200">
@@ -264,7 +264,7 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {/* Main Content Area */}
+        {/* Area Konten Utama */}
         <main className="flex-1 relative overflow-y-auto focus:outline-none p-4 sm:p-6 lg:p-8">
           {children}
         </main>

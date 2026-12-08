@@ -60,7 +60,7 @@ const ProductPurchaseCard = ({
   // Local state untuk wishlist status
   const [isWishlisted, setIsWishlisted] = useState(initialWishlisted);
 
-  // Update local state when prop changes
+  // Perbarui local state saat prop berubah
   useEffect(() => {
     setIsWishlisted(initialWishlisted);
   }, [initialWishlisted]);
@@ -157,7 +157,7 @@ const ProductPurchaseCard = ({
     );
   };
 
-  // FIXED: Enhanced Wishlist Handler with proper state management
+  // DIPERBAIKI: Handler wishlist dengan manajemen state yang tepat
   const handleToggleWishlistClick = async () => {
     if (onToggleWishlist) {
       onToggleWishlist();
@@ -172,7 +172,7 @@ const ProductPurchaseCard = ({
 
     try {
       if (isWishlisted) {
-        // Remove from wishlist
+        // Hapus dari wishlist
         const response = await fetch(`/api/wishlist?productId=${product.id}`, {
           method: "DELETE",
         });
@@ -182,10 +182,10 @@ const ProductPurchaseCard = ({
           throw new Error(errorData.error || "Gagal menghapus dari wishlist");
         }
 
-        setIsWishlisted(false); // Update local state
+        setIsWishlisted(false); // Perbarui local state
         toast.success("Produk dihapus dari wishlist");
       } else {
-        // Add to wishlist
+        // Tambah ke wishlist
         const response = await fetch("/api/wishlist", {
           method: "POST",
           headers: {
@@ -201,7 +201,7 @@ const ProductPurchaseCard = ({
           throw new Error(errorData.error || "Gagal menambahkan ke wishlist");
         }
 
-        setIsWishlisted(true); // Update local state
+        setIsWishlisted(true); // Perbarui local state
         toast.success("Produk ditambahkan ke wishlist");
       }
     } catch (error) {
@@ -250,7 +250,7 @@ const ProductPurchaseCard = ({
         Atur Jumlah & Pesan
       </h3>
 
-      {/* Selected Variants Display */}
+      {/* Tampilan Varian Terpilih */}
       {Object.keys(selectedVariants).length > 0 &&
         product.variants &&
         product.variants.length > 0 && (
@@ -274,7 +274,7 @@ const ProductPurchaseCard = ({
           </div>
         )}
 
-      {/* Quantity Selector */}
+      {/* Pemilih Jumlah */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <label htmlFor="quantity" className="text-sm font-medium text-gray-700">
           Jumlah:
@@ -329,7 +329,7 @@ const ProductPurchaseCard = ({
         </span>
       </div>
 
-      {/* Action Buttons */}
+      {/* Tombol Aksi */}
       <div className="space-y-2 sm:space-y-3">
         <button
           onClick={onAddToCart}
@@ -348,7 +348,7 @@ const ProductPurchaseCard = ({
         </button>
       </div>
 
-      {/* Secondary Actions */}
+      {/* Aksi Sekunder */}
       <div className="flex justify-around items-center mt-4 sm:mt-5 pt-3 border-t border-gray-100 text-xs sm:text-sm text-gray-500">
         <button
           onClick={handleChatSellerClick}

@@ -18,15 +18,7 @@ import {
   FiStar,
 } from "react-icons/fi";
 
-interface Work {
-  id: string;
-  title: string;
-  description: string;
-  images: string[];
-  category: string;
-  tags: string[];
-  createdAt: string;
-}
+import type { PartnerWork as Work } from "@/types/partner";
 
 interface MaterialNeed {
   id: string;
@@ -163,7 +155,7 @@ export default function MitraDetailPage({
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-gray-50 via-teal-50 to-gray-100 py-6 mt-5">
       <div className="w-6xl mx-auto px-2 sm:px-2 lg:px-4">
-        {/* Hero Section */}
+        {/* Bagian Hero */}
         <div className="backdrop-blur-xl  bg-white/80 border border-white/60 rounded-3xl p-8 shadow-xl mb-4">
           <div className="flex items-start gap-6 mb-6">
             <div className="w-20 h-20 bg-gradient-to-br from-teal-400 to-teal-600 rounded-2xl flex items-center justify-center shadow-lg">
@@ -200,7 +192,7 @@ export default function MitraDetailPage({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-4">
-          {/* Expertise Card */}
+          {/* Kartu Keahlian */}
           {partner.expertise && partner.expertise.length > 0 && (
             <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-lg">
               <div className="flex items-center gap-3 mb-4">
@@ -224,7 +216,7 @@ export default function MitraDetailPage({
             </div>
           )}
 
-          {/* Contact Card */}
+          {/* Kartu Kontak */}
           <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-lg">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-gradient-to-br from-teal-400 to-teal-600 rounded-xl flex items-center justify-center">
@@ -246,7 +238,7 @@ export default function MitraDetailPage({
             </div>
           </div>
 
-          {/* Social Media Card */}
+          {/* Kartu Media Sosial */}
           {(partner.website || partner.instagram || partner.facebook) && (
             <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-lg">
               <div className="flex items-center gap-3 mb-4">
@@ -304,7 +296,7 @@ export default function MitraDetailPage({
           )}
         </div>
 
-        {/* Services & Materials Section */}
+        {/* Bagian Jasa & Material */}
         <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-xl mb-4">
           <div className="flex gap-1 mb-6 bg-gray-100/80 rounded-xl p-1">
             <button
@@ -445,7 +437,7 @@ export default function MitraDetailPage({
           </div>
         </div>
 
-        {/* Contact Button */}
+        {/* Tombol Kontak */}
         <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-xl mb-4">
           <button
             onClick={handleContact}
@@ -457,7 +449,7 @@ export default function MitraDetailPage({
           </button>
         </div>
 
-        {/* Works Gallery */}
+        {/* Galeri Karya */}
         {partner.works && partner.works.length > 0 && (
           <div className="backdrop-blur-xl bg-white/80 border border-white/60 rounded-2xl p-6 shadow-xl">
             <div className="flex items-center gap-3 mb-6">

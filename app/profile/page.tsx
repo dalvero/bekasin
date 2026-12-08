@@ -170,7 +170,7 @@ export default function ProfileOverviewPage() {
 
   return (
     <div className="space-y-4">
-      {/* Profile Header */}
+      {/* Header Profil */}
       <div className="relative rounded-lg bg-gradient-to-r from-teal-600 to-teal-700 h-24 sm:h-28">
         <div className="absolute -bottom-7 left-4 z-10">
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-white overflow-hidden bg-white shadow-sm">
@@ -185,7 +185,7 @@ export default function ProfileOverviewPage() {
         </div>
       </div>
 
-      {/* Profile Info */}
+      {/* Info Profil */}
       <div className="pt-5">
         <h1 className="text-base sm:text-lg font-bold text-gray-800">
           {session?.user?.name || "Pengguna"}
@@ -195,7 +195,7 @@ export default function ProfileOverviewPage() {
         </p>
       </div>
 
-      {/* Quick Actions */}
+      {/* Aksi Cepat */}
       <div className="grid grid-cols-3 gap-3">
         {QUICK_ACTIONS.map((action) => {
           const Icon = action.icon;
@@ -216,7 +216,7 @@ export default function ProfileOverviewPage() {
         })}
       </div>
 
-      {/* User Stats */}
+      {/* Statistik Pengguna */}
       <div className="rounded-lg border border-gray-100 p-4">
         <h2 className="text-sm font-semibold text-gray-800 mb-3">
           Statistik Anda
@@ -252,7 +252,7 @@ export default function ProfileOverviewPage() {
         </div>
       </div>
 
-      {/* Activity and Deliveries Grid */}
+      {/* Grid Aktivitas dan Pengiriman */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="rounded-lg border border-gray-100 p-4">
           <h2 className="text-sm font-semibold text-gray-800 mb-3 flex items-center">

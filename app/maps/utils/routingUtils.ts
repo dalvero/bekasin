@@ -1,6 +1,6 @@
 import L from "leaflet";
 
-// Declare global window interface extension
+// Deklarasi ekstensi interface global window
 declare global {
   interface Window {
     showRoute?: (lat: number, lng: number, destinationName: string) => void;
@@ -31,11 +31,11 @@ export class RoutingManager {
     this.map = map;
     this.routeLayer = L.layerGroup().addTo(map);
 
-    // Store references globally
+    // Simpan referensi secara global
     window.mapInstance = map;
     window.currentRouteLayer = this.routeLayer;
 
-    // Bind the global showRoute function
+    // Bind fungsi global showRoute
     this.initializeGlobalRouteFunction();
   }
 
@@ -62,18 +62,18 @@ export class RoutingManager {
     destinationName: string,
     options: RouteOptions = {}
   ): Promise<void> {
-    // Clear existing routes SAFELY
+    // Hapus rute yang ada dengan aman
     this.clearRoute();
 
     try {
-      // Get user location first
+      // Ambil lokasi pengguna terlebih dahulu
       const userLocation = await this.getUserLocation();
 
       if (!userLocation) {
         throw new Error("Tidak dapat mendapatkan lokasi pengguna");
       }
 
-      // Get route from routing service
+      // Ambil rute dari layanan routing
       const routeData = await this.getRouteFromService(userLocation, [
         destinationLat,
         destinationLng,
@@ -83,13 +83,13 @@ export class RoutingManager {
         throw new Error("Tidak dapat mendapatkan data rute");
       }
 
-      // Display route on map
+      // Tampilkan rute di peta
       this.displayRoute(routeData, destinationName, options);
 
-      // Fit map to show both locations
+      // Sesuaikan peta ke kedua lokasi
       this.fitMapToRoute(userLocation, [destinationLat, destinationLng]);
 
-      // Show success notification
+      // Tampilkan notifikasi sukses
       this.showSuccessNotification(
         `Rute ke ${destinationName} berhasil ditampilkan`
       );
@@ -128,7 +128,7 @@ export class RoutingManager {
         {
           enableHighAccuracy: true,
           timeout: 10000,
-          maximumAge: 300000, // 5 minutes
+          maximumAge: 300000, // 5 menit
         }
       );
     });
@@ -139,8 +139,8 @@ export class RoutingManager {
     end: [number, number]
   ): Promise<any> {
     try {
-      // Using OpenRouteService or similar routing service
-      // You can replace this with your preferred routing API
+      // Gunakan OpenRouteService atau layanan routing serupa
+      // Bisa diganti dengan routing API pilihan Anda
       const response = await fetch(
         `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`
       );
@@ -157,7 +157,7 @@ export class RoutingManager {
 
       return {
         coordinates: data.routes[0].geometry.coordinates.map(
-          (coord: [number, number]) => [coord[1], coord[0]] // Flip lng,lat to lat,lng
+          (coord: [number, number]) => [coord[1], coord[0]] // Balik lng,lat ke lat,lng
         ),
         distance: data.routes[0].distance,
         duration: data.routes[0].duration,
@@ -165,11 +165,11 @@ export class RoutingManager {
     } catch (error) {
       console.error("Error fetching route from service:", error);
 
-      // Fallback: create simple straight line
+      // Fallback: buat garis lurus sederhana
       return {
         coordinates: [start, end],
-        distance: this.calculateDistance(start, end) * 1000, // Convert to meters
-        duration: ((this.calculateDistance(start, end) * 1000) / 50) * 3.6, // Rough estimate
+        distance: this.calculateDistance(start, end) * 1000, // Konversi ke meter
+        duration: ((this.calculateDistance(start, end) * 1000) / 50) * 3.6, // Estimasi kasar
       };
     }
   }
@@ -186,17 +186,17 @@ export class RoutingManager {
       ...options,
     };
 
-    // Create route polyline
+    // Buat polyline rute
     const routeLine = L.polyline(routeData.coordinates, defaultOptions);
 
-    // Add route to layer
+    // Tambah rute ke layer
     this.routeLayer.addLayer(routeLine);
 
-    // Add markers for start and end points
+    // Tambah marker titik awal dan akhir
     if (routeData.coordinates.length >= 2) {
       const startPoint = routeData.coordinates[0];
 
-      // Start marker (user location)
+      // Marker awal (lokasi pengguna)
       const startMarker = L.marker(startPoint, {
         icon: L.icon({
           iconUrl: "/marker/user-location.svg",
@@ -208,7 +208,7 @@ export class RoutingManager {
       this.routeLayer.addLayer(startMarker);
     }
 
-    // Add route info popup
+    // Tambah popup info rute
     const routeInfo = this.createRouteInfoPopup(routeData, destinationName);
     const midPoint = this.getRouteMiddlePoint(routeData.coordinates);
 
@@ -277,7 +277,7 @@ export class RoutingManager {
     start: [number, number],
     end: [number, number]
   ): number {
-    const R = 6371; // Earth's radius in kilometers
+    const R = 6371; // Radius bumi dalam km
     const dLat = this.degreesToRadians(end[0] - start[0]);
     const dLon = this.degreesToRadians(end[1] - start[1]);
 
@@ -316,24 +316,24 @@ export class RoutingManager {
   }
 
   clearRoute(): void {
-    // Add safety checks
+    // Cek keamanan sebelum hapus
     if (this.routeLayer && this.routeLayer.clearLayers) {
       try {
         this.routeLayer.clearLayers();
       } catch (error) {
         console.warn("Error clearing route layers:", error);
-        // Recreate layer if corrupted
+        // Buat ulang layer jika rusak
         this.routeLayer = L.layerGroup().addTo(this.map);
       }
     }
   }
 
   private showSuccessNotification(message: string): void {
-    // You can implement your notification system here
-    // For now, we'll use a simple console log
+    // Implementasikan sistem notifikasi di sini
+    // Sementara pakai console log sederhana
     console.log("✅ " + message);
 
-    // Optional: Show browser notification if supported
+    // Opsional: tampilkan notifikasi browser jika didukung
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification("Rute Ditampilkan", {
         body: message,
@@ -343,36 +343,36 @@ export class RoutingManager {
   }
 
   private showErrorNotification(message: string): void {
-    // You can implement your notification system here
+    // Implementasikan sistem notifikasi di sini
     console.error("❌ " + message);
 
-    // Optional: Show alert as fallback
+    // Opsional: tampilkan alert sebagai fallback
     alert(message);
   }
 
-  // Public method to update user location
+  // Method publik untuk perbarui lokasi pengguna
   updateUserLocation(lat: number, lng: number): void {
     this.userLocation = [lat, lng];
   }
 
-  // Public method to get current user location
+  // Method publik untuk ambil lokasi pengguna saat ini
   getCurrentUserLocation(): [number, number] | null {
     return this.userLocation;
   }
 
-  // Cleanup method
+  // Method cleanup
   destroy(): void {
     this.clearRoute();
     this.map.removeLayer(this.routeLayer);
 
-    // Clean up global references
+    // Bersihkan referensi global
     delete window.showRoute;
     delete window.currentRouteLayer;
     delete window.mapInstance;
   }
 }
 
-// CSS for route info marker
+// CSS untuk marker info rute
 export const routeInfoStyles = `
   .route-info-marker {
     background: transparent !important;

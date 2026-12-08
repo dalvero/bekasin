@@ -21,7 +21,7 @@ const Chatbot: React.FC = () => {
     setIsOpen(!isOpen);
   };
 
-  // Function to parse streaming response from AI SDK
+  // Fungsi parsing respons streaming dari AI SDK
   const parseStreamingResponse = async (
     response: Response
   ): Promise<string> => {
@@ -43,9 +43,9 @@ const Chatbot: React.FC = () => {
 
         for (const line of lines) {
           if (line.startsWith('0:"') && line.endsWith('"')) {
-            // Extract text from streaming format: 0:"text content"
-            const text = line.slice(3, -1); // Remove '0:"' and closing '"'
-            // Unescape common characters
+            // Ekstrak teks dari format streaming: 0:"text content"
+            const text = line.slice(3, -1); // Hapus '0:"' dan '"' penutup
+            // Unescape karakter umum
             const unescapedText = text
               .replace(/\\"/g, '"')
               .replace(/\\n/g, "\n")
@@ -72,10 +72,10 @@ const Chatbot: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Format chat history for API (exclude initial message)
+      // Format riwayat chat untuk API (kecuali pesan awal)
       const chatHistory = messages
         .filter((msg) => msg.id !== "initial-1")
-        .slice(-6); // Keep last 6 messages for context
+        .slice(-6); // Simpan 6 pesan terakhir untuk konteks
 
       const formattedMessages = [
         ...chatHistory.map((msg) => ({
@@ -102,20 +102,20 @@ const Chatbot: React.FC = () => {
 
       let botText = "";
 
-      // Check if response is streaming or regular
+      // Cek apakah respons streaming atau reguler
       const contentType = response.headers.get("content-type");
 
       if (contentType?.includes("text/plain")) {
-        // Handle streaming response
+        // Tangani respons streaming
         try {
           botText = await parseStreamingResponse(response);
         } catch (streamError) {
           console.error("Streaming parse error:", streamError);
-          // Fallback to regular text parsing
+          // Fallback ke parsing teks biasa
           botText = await response.text();
         }
       } else {
-        // Handle regular JSON response
+        // Tangani respons JSON biasa
         try {
           const responseText = await response.text();
           const data = JSON.parse(responseText);
@@ -126,13 +126,13 @@ const Chatbot: React.FC = () => {
         }
       }
 
-      // Clean up any remaining streaming artifacts
+      // Bersihkan sisa artefak streaming
       botText = botText
-        .replace(/^f:\{[^}]*\}\s*/, "") // Remove metadata
-        .replace(/e:\{[^}]*\}\s*$/, "") // Remove end metadata
-        .replace(/d:\{[^}]*\}\s*$/, "") // Remove done metadata
-        .replace(/^\d+:"/, "") // Remove leading streaming markers
-        .replace(/"$/, "") // Remove trailing quotes
+        .replace(/^f:\{[^}]*\}\s*/, "") // Hapus metadata
+        .replace(/e:\{[^}]*\}\s*$/, "") // Hapus metadata akhir
+        .replace(/d:\{[^}]*\}\s*$/, "") // Hapus metadata selesai
+        .replace(/^\d+:"/, "") // Hapus penanda streaming di awal
+        .replace(/"$/, "") // Hapus tanda kutip di akhir
         .trim();
 
       if (!botText) {
@@ -168,7 +168,7 @@ const Chatbot: React.FC = () => {
         messages={messages}
         onSendMessage={handleSendMessage}
         isLoading={isLoading}
-        botName="Eco Helper AI" // Update bot name
+        botName="Eco Helper AI" // Perbarui nama bot
       />
     </>
   );

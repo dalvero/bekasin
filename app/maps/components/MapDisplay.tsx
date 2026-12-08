@@ -53,7 +53,7 @@ export default function MapComponent() {
   const { userLocation, isLocating, locationError, getUserLocation } =
     useUserLocation(mapRef);
 
-  // Initialize routing
+  // Inisialisasi routing
   const routing = useRouting({
     map: mapRef.current,
     enabled: true,
@@ -86,7 +86,7 @@ export default function MapComponent() {
     }
   };
 
-  // Function to display waste facility markers
+  // Tampilkan marker fasilitas sampah
   const displayWasteFacilityMarkers = (layerId: string) => {
     if (!wasteFacilities || !mapRef.current) return;
 
@@ -97,7 +97,6 @@ export default function MapComponent() {
 
     const layerKeyMap: { [key: string]: string } = {
       "bank-sampah": "bankSampah",
-      "lembaga-tpa": "lembagaTpa",
       tpa: "tpa",
       tpst3r: "tpst3r",
     };
@@ -134,7 +133,7 @@ export default function MapComponent() {
     }
   };
 
-  // Initialize map logic
+  // Inisialisasi logika peta
   useEffect(() => {
     const initializeMap = () => {
       if (typeof window === "undefined") return;
@@ -142,13 +141,15 @@ export default function MapComponent() {
       const mapElement = document.getElementById("map");
       if (!mapElement || mapRef.current) return;
 
-      const map = L.map("map").setView([-7.9666, 112.6326], 12);
+      const map = L.map("map", { attributionControl: false }).setView(
+        [-7.9666, 112.6326],
+        12
+      );
       mapRef.current = map;
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution:
-          '<small>© <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors</small>',
-      }).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(
+        map
+      );
 
       const geoJSONLayer = L.geoJSON(typedMalangBoundaries, {
         style: (feature: any) => {
@@ -339,7 +340,7 @@ export default function MapComponent() {
     };
   }, [storeLayerRef, partnerLayerRef]);
 
-  // Setup global showRoute function
+  // Siapkan fungsi global showRoute
   useEffect(() => {
     if (typeof window !== "undefined") {
       (window as any).showRoute = async (
@@ -360,10 +361,10 @@ export default function MapComponent() {
     }
   }, [routing, showCustomToast]);
 
-  // Check if tour elements are ready
+  // Cek kesiapan elemen tour
   useEffect(() => {
     if (!isLoading && runTour && !tourReady) {
-      // Wait a bit for all elements to render
+      // Tunggu sebentar hingga semua elemen ter-render
       const checkElements = () => {
         const elements = [
           "#fitur-pencarian",
@@ -382,7 +383,7 @@ export default function MapComponent() {
         if (allExist) {
           setTourReady(true);
         } else {
-          // Retry after a short delay
+          // Coba lagi setelah jeda singkat
           setTimeout(checkElements, 100);
         }
       };
@@ -494,16 +495,16 @@ export default function MapComponent() {
   };
 
   return (
-    <div className="p-0 sm:p-2">
-      {/* Search Bar - Full width on mobile, grows on desktop */}
+    <div className="p-0">
+      {/* Bilah pencarian */}
       <div className="mb-2">
         <div id="fitur-pencarian" className="w-full">
           <SearchBar onSearch={handleSearchWithToast} />
         </div>
       </div>
 
-      {/* Controls Row - Stack vertically on mobile, horizontal on desktop */}
-      <div className="flex flex-col lg:flex-row gap-2 mb-2">
+      {/* Baris kontrol */}
+      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-1.5 mb-2.5">
         <div id="fitur-kontrol-layer" className="w-full lg:w-auto">
           <LayerControl layers={layers} onToggleLayer={handleToggleLayer} />
         </div>
@@ -529,34 +530,31 @@ export default function MapComponent() {
 
         <div className="w-full lg:w-auto">
           <button
+            type="button"
             onClick={handleClearRoutes}
-            className="w-full lg:w-auto px-5 py-2 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 transition-colors"
+            className="cursor-pointer w-full lg:w-auto h-8 px-3 bg-red-600 text-white rounded-lg text-xs font-medium whitespace-nowrap hover:bg-red-700 transition-colors shadow-sm"
           >
             Hapus Rute
           </button>
         </div>
       </div>
 
-      {/* Map and Legend - Stack on mobile, side by side on desktop */}
-      <div className="flex flex-col lg:flex-row gap-2">
-        <div className="flex-1 mt-2 p-1 mb-4 rounded-xl shadow-2xl">
+      {/* Peta dan legenda - pas 1 viewport di desktop */}
+      <div className="flex flex-col lg:flex-row gap-3">
+        <div className="flex-1 rounded-xl shadow-md border border-gray-100 overflow-hidden bg-white">
           {isLoading ? (
             <MapSkeleton />
           ) : (
             <div
               id="map"
-              className="rounded-lg overflow-hidden"
-              style={{
-                height: "70vh",
-                width: "100%",
-                zIndex: 0,
-              }}
+              className="w-full h-[55vh] lg:h-[calc(100vh-225px)] min-h-[380px] rounded-xl overflow-hidden"
+              style={{ zIndex: 0 }}
             />
           )}
         </div>
         <div
           id="legenda-kecamatan"
-          className="w-full lg:w-[300px] mt-1 flex-shrink-0"
+          className="w-full lg:w-[260px] flex-shrink-0"
         >
           <DistrictLegend districts={districts} />
         </div>
@@ -569,7 +567,8 @@ export default function MapComponent() {
           continuous
           showProgress
           showSkipButton
-          disableScrolling={true}
+          scrollToFirstStep
+          scrollOffset={120}
           callback={handleJoyrideCallback}
           styles={{
             options: {

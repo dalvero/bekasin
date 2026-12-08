@@ -16,9 +16,9 @@ export async function GET(request: NextRequest) {
 
     const trimmedQuery = query.trim();
 
-    // Get unique titles and categories that match the query
+    // Ambil judul dan kategori unik yang cocok dengan query
     const [titleSuggestions, categorySuggestions] = await Promise.all([
-      // Title suggestions - get products with matching titles
+      // Saran judul - ambil produk dengan judul yang cocok
       prisma.product.findMany({
         where: {
           AND: [
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
         },
       }),
 
-      // Category suggestions - get unique categories
+      // Saran kategori - ambil kategori unik
       prisma.product.findMany({
         where: {
           AND: [
@@ -57,15 +57,15 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    // Combine and format suggestions
+    // Gabungkan dan format saran
     const suggestions = [
-      // Add title suggestions
+      // Tambah saran judul
       ...titleSuggestions.map((product) => ({
         text: product.title,
         type: "product" as const,
         query: product.title,
       })),
-      // Add category suggestions
+      // Tambah saran kategori
       ...categorySuggestions.map((product) => ({
         text: product.category,
         type: "category" as const,
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
       })),
     ];
 
-    // Remove duplicates and limit to 6 total suggestions
+    // Hapus duplikat dan batasi maksimal 6 saran
     const uniqueSuggestions = suggestions
       .filter(
         (suggestion, index, self) =>

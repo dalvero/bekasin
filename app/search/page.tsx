@@ -20,7 +20,7 @@ import SearchBar from "@/app/components/searchbar/SearchBar";
 import ProductCard from "@/app/components/products/ProductCard";
 import { toast } from "react-hot-toast";
 
-// Filter section types
+// Tipe bagian filter
 type FilterOption = {
   id: string;
   name: string;
@@ -33,7 +33,7 @@ type PriceRange = {
   max: string;
 };
 
-// Static category data - Replace with your actual categories
+// Data kategori statis - Ganti dengan kategori asli
 const categories = [
   { id: "electronics", name: "Elektronik", icon: "💻" },
   { id: "fashion", name: "Fashion", icon: "👕" },
@@ -45,7 +45,7 @@ const categories = [
   { id: "phones", name: "Handphone", icon: "📱" },
 ];
 
-// Skeleton Card
+// Card Skeleton
 const SkeletonCard = () => (
   <div className="bg-white rounded-xl shadow-sm overflow-hidden h-full">
     <div className="w-full h-38 bg-gray-200 animate-shimmer"></div>
@@ -61,7 +61,7 @@ const SkeletonCard = () => (
   </div>
 );
 
-// Filter section component
+// Komponen bagian filter
 const FilterSection = ({
   conditions,
   setConditions,
@@ -112,7 +112,7 @@ const FilterSection = ({
 
   return (
     <div className="space-y-6">
-      {/* Condition Filter */}
+      {/* Filter Kondisi */}
       <div className="border-b border-gray-200 pb-4">
         <button
           className="w-full flex justify-between items-center font-medium text-gray-800"
@@ -148,7 +148,7 @@ const FilterSection = ({
         )}
       </div>
 
-      {/* Price Range Filter */}
+      {/* Filter Rentang Harga */}
       <div className="border-b border-gray-200 pb-4">
         <button
           className="w-full flex justify-between items-center font-medium text-gray-800"
@@ -182,7 +182,7 @@ const FilterSection = ({
               />
             </div>
 
-            {/* Price range buttons */}
+            {/* Tombol rentang harga */}
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: "< Rp100rb", min: "0", max: "100000" },
@@ -205,7 +205,7 @@ const FilterSection = ({
         )}
       </div>
 
-      {/* Location Filter */}
+      {/* Filter Lokasi */}
       <div className="pb-4">
         <button
           className="w-full flex justify-between items-center font-medium text-gray-800"
@@ -244,7 +244,7 @@ const FilterSection = ({
   );
 };
 
-// Filter drawer for mobile
+// Drawer filter untuk mobile
 const MobileFilterDrawer = ({
   isOpen,
   setIsOpen,
@@ -292,7 +292,7 @@ const MobileFilterDrawer = ({
       </div>
 
       <div className="p-4 overflow-y-auto flex-grow">
-        {/* Filter content - same as sidebar */}
+        {/* Konten filter - sama dengan sidebar */}
         <FilterSection
           conditions={conditions}
           setConditions={setConditions}
@@ -342,7 +342,7 @@ function SearchResults() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [wishlistItems, setWishlistItems] = useState<Set<string>>(new Set());
 
-  // Filter states
+  // State filter
   const [conditions, setConditions] = useState<FilterOption[]>([
     { id: "new", name: "Baru", count: 120, checked: false },
     { id: "like-new", name: "Seperti Baru", count: 85, checked: false },
@@ -363,7 +363,7 @@ function SearchResults() {
     { id: "semarang", name: "Semarang", count: 44, checked: false },
   ]);
 
-  // Add this useEffect to fetch wishlist data
+  // Ambil data wishlist
   useEffect(() => {
     const fetchWishlist = async () => {
       try {
@@ -382,7 +382,7 @@ function SearchResults() {
     fetchWishlist();
   }, []);
 
-  // Update the handleWishlistChange function
+  // Handler ubah wishlist
   const handleWishlistToggle = async (productId: string) => {
     const isCurrentlyInWishlist = wishlistItems.has(productId);
 
@@ -419,7 +419,7 @@ function SearchResults() {
         throw new Error(`Failed to update wishlist: ${response.status}`);
       }
 
-      // Update local state
+      // Perbarui local state
       setWishlistItems((prev) => {
         const newSet = new Set(prev);
         if (isCurrentlyInWishlist) {
@@ -473,7 +473,7 @@ function SearchResults() {
       }
       const data = await res.json();
       setResults(data?.data || []);
-      // Update filter data if available
+      // Perbarui data filter jika tersedia
       if (data.filters) {
         setConditions(data.filters.conditions || conditions);
         setLocations(data.filters.locations || locations);
@@ -498,7 +498,7 @@ function SearchResults() {
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
-        {/* Sidebar Filter - Hidden on mobile */}
+        {/* Sidebar Filter - Sembunyi di mobile */}
         <aside className="hidden md:block w-64 lg:w-54 flex-shrink-0">
           <div className="sticky top-32 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
             <h2 className="font-semibold text-gray-800 text-lg mb-4 flex items-center">
@@ -521,9 +521,9 @@ function SearchResults() {
           </div>
         </aside>
 
-        {/* Main Content */}
+        {/* Konten Utama */}
         <main className="flex-1 w-99 pl-1  sm:min-w-[1000px]">
-          {/* Result header */}
+          {/* Header hasil */}
           <div className="flex flex-col sm:flex-row items-center sm:items-center justify-between mb-6 gap-4">
             <div>
               {query && !isLoading && (
@@ -566,7 +566,7 @@ function SearchResults() {
             </div>
           </div>
 
-          {/* Category scrolling row */}
+          {/* Baris kategori gulir */}
           <div className="overflow-x-auto hide-scrollbar mb-6">
             <div className="flex space-x-2 py-2 min-w-max">
               <button
@@ -588,7 +588,7 @@ function SearchResults() {
             </div>
           </div>
 
-          {/* Product Grid / List */}
+          {/* Grid / List Produk */}
           {isLoading ? (
             <div className="grid grid-cols-3 md:grid-cols-4 flex-col justify-center items-center lg:grid-cols-5 gap-4">
               {Array(8)
@@ -613,7 +613,7 @@ function SearchResults() {
                     id: product.id,
                     slug: product.slug,
                     title: product.title,
-                    price: product.price, // Convert back to cents for ProductCard
+                    price: product.price, // Konversi kembali ke sen untuk ProductCard
                     images: product.images,
                     condition: product.condition?.toLowerCase() || "used",
                     sellerName: product.sellerInfo?.name || "Penjual",
@@ -674,7 +674,7 @@ export default function SearchPageContainer() {
               <div className="h-10 bg-gray-200 rounded-full animate-pulse max-w-6xl mx-auto"></div>
             }
           >
-            {/* Centered SearchBar Wrapper */}
+            {/* Pembungkus SearchBar Terpusat */}
             <div className="w-100 sm:w-3xl mx-auto">
               <SearchBar
                 placeholder="Temukan barang bekas impianmu..."

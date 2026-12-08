@@ -14,16 +14,15 @@ export const LayerControl: React.FC<LayerControlProps> = ({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="relative inline-block w-full" id="fitur-kontrol-layer">
+    <div className="relative inline-block w-full lg:w-auto" id="fitur-kontrol-layer">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="text-white px-12 py-2 border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-[12px] shadow-lg flex items-center w-full relative"
+        className="cursor-pointer w-full lg:w-auto h-8 px-3 text-white bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-lg shadow-sm flex items-center justify-between gap-2 whitespace-nowrap transition-colors duration-200"
       >
-        <span className="font-medium text-[12px] flex-1 text-center">
-          INFORMASI PETA
-        </span>
+        <span className="font-medium text-xs">Informasi Peta</span>
         <svg
-          className={`w-4 h-4 transition-transform absolute right-4 ${isOpen ? "rotate-180" : ""}`}
+          className={`w-3.5 h-3.5 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -37,7 +36,7 @@ export const LayerControl: React.FC<LayerControlProps> = ({
         </svg>
       </button>
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1 bg-white rounded-lg shadow-lg w-full z-50">
+        <div className="absolute top-full left-0 mt-1.5 bg-white rounded-xl shadow-lg border border-gray-100 min-w-[210px] w-full z-50 overflow-hidden">
           {layers.map((layer) => (
             <div
               key={layer.id}

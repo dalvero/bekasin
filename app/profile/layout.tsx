@@ -145,7 +145,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50/40 via-gray-50 to-sky-50/40 w-full">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 md:py-5">
-        {/* Mobile Header */}
+        {/* Header Mobile */}
         <div className="lg:hidden mb-3">
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
             <div className="flex items-center justify-between gap-3">
@@ -185,7 +185,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Mobile Navigation Menu */}
+        {/* Menu Navigasi Mobile */}
         {isMobileMenuOpen && (
           <div className="lg:hidden mb-3">
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
@@ -208,7 +208,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
         )}
 
         <div className="lg:grid lg:grid-cols-12 lg:gap-4 items-start">
-          {/* Desktop Sidebar */}
+          {/* Sidebar Desktop */}
           <aside className="hidden lg:block lg:col-span-3">
             <div className="sticky top-20 bg-white p-4 rounded-xl border border-gray-100 shadow-sm space-y-4">
               <div className="flex flex-col items-center space-y-2 pb-3 border-b border-gray-100">
@@ -250,7 +250,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
             </div>
           </aside>
 
-          {/* Main Content */}
+          {/* Konten Utama */}
           <main className="lg:col-span-9 bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-sm min-h-[60vh]">
             {children}
           </main>

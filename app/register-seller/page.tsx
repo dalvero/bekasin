@@ -17,7 +17,7 @@ import {
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 
-// Form data type (matches sellerApplicationSchema in API)
+// Tipe data form (sesuai sellerApplicationSchema di API)
 interface RegisterSellerFormData {
   longitude: string | number | readonly string[] | undefined;
   latitude: string | number | readonly string[] | undefined;
@@ -57,13 +57,13 @@ export default function RegisterSellerPage() {
     Record<string, string[] | undefined>
   >({});
 
-  // Application status state
+  // State status pengajuan
   const [currentApplicationStatus, setCurrentApplicationStatus] = useState<
     string | null
   >(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
 
-  // Fetch current seller application status
+  // Ambil status pengajuan penjual saat ini
   useEffect(() => {
     if (sessionStatus === "authenticated" && session?.user) {
       const userWithAppStatus = session.user as typeof session.user & {
@@ -101,7 +101,7 @@ export default function RegisterSellerPage() {
     setSuccessMessage(null);
     setValidationErrors({});
 
-    // Basic frontend validation
+    // Validasi dasar frontend
     if (
       !formData.requestedStoreName.trim() ||
       formData.requestedStoreName.length < 3
@@ -154,7 +154,7 @@ export default function RegisterSellerPage() {
     );
   }
 
-  // If already a SELLER or application is APPROVED/PENDING
+  // Jika sudah SELLER atau pengajuan APPROVED/PENDING
   if (session?.user?.role === "SELLER") {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50 pt-24">

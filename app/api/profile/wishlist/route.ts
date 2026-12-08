@@ -112,7 +112,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if product exists
+    // Cek apakah produk ada
     const product = await prisma.product.findUnique({
       where: { id: productId },
     });
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    // Check if already in wishlist
+    // Cek apakah sudah ada di wishlist
     const existingItem = await prisma.wishlistItem.findUnique({
       where: {
         userId_productId: {
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Add to wishlist
+    // Tambahkan ke wishlist
     const wishlistItem = await prisma.wishlistItem.create({
       data: {
         userId: user.id,
@@ -191,7 +191,7 @@ export async function DELETE(request: Request) {
     let existingItem;
 
     if (productId) {
-      // Delete by productId
+      // Hapus berdasarkan productId
       existingItem = await prisma.wishlistItem.findFirst({
         where: {
           userId: user.id, // 🔥 GANTI DARI session.user.email
@@ -199,7 +199,7 @@ export async function DELETE(request: Request) {
         },
       });
     } else {
-      // Delete by wishlist item id
+      // Hapus berdasarkan ID item wishlist
       existingItem = await prisma.wishlistItem.findFirst({
         where: {
           id: id!,

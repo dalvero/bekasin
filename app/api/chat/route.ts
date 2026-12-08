@@ -135,7 +135,7 @@ export async function POST(req: Request) {
         userQuery.includes("cari") ||
         userQuery.includes("mau")
       ) {
-        // Extract keyword
+        // Ekstrak kata kunci
         const keywords = [
           "botol",
           "hp",
@@ -326,7 +326,7 @@ export async function POST(req: Request) {
         userQuery.includes("reparasi") ||
         userQuery.includes("perbaikan")
       ) {
-        // Extract location or service type
+        // Ekstrak lokasi atau jenis layanan
         const locations = [
           "jakarta",
           "bekasi",
@@ -660,7 +660,7 @@ ${categoryStats}
         }
       }
 
-      // 8. Toko/Store Information
+      // 8. Informasi Toko
       else if (
         userQuery.includes("toko") ||
         userQuery.includes("penjual") ||

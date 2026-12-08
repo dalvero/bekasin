@@ -6,7 +6,7 @@ import { toast } from "react-hot-toast";
 import dynamic from "next/dynamic";
 import { FiLoader, FiImage } from "react-icons/fi";
 
-// Import Map component dynamically to avoid SSR issues
+// Import komponen Map secara dinamis untuk hindari masalah SSR
 const Map = dynamic(() => import("./components/Map"), {
   ssr: false,
   loading: () => (
@@ -126,7 +126,7 @@ export default function RegisterMitraPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Validate coordinates
+    // Validasi koordinat
     if (!latitude || !longitude) {
       toast.error("Silakan pilih lokasi");
       setIsSubmitting(false);
@@ -180,7 +180,7 @@ export default function RegisterMitraPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Business Name */}
+            {/* Nama Usaha */}
             <div>
               <label
                 htmlFor="businessName"
@@ -201,7 +201,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Description */}
+            {/* Deskripsi */}
             <div>
               <label
                 htmlFor="description"
@@ -222,7 +222,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Address */}
+            {/* Alamat */}
             <div>
               <label
                 htmlFor="address"
@@ -243,7 +243,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Phone Number */}
+            {/* Nomor Telepon */}
             <div>
               <label
                 htmlFor="phoneNumber"
@@ -291,7 +291,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Expertise */}
+            {/* Keahlian */}
             <div>
               <label
                 htmlFor="expertise"
@@ -310,7 +310,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Location */}
+            {/* Lokasi */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Lokasi
@@ -322,7 +322,7 @@ export default function RegisterMitraPage() {
               />
             </div>
 
-            {/* Social Media - Optional */}
+            {/* Media Sosial - Opsional */}
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               <div>
                 <label
@@ -391,7 +391,7 @@ export default function RegisterMitraPage() {
               </div>
             </div>
 
-            {/* Submit Button */}
+            {/* Tombol Kirim */}
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -431,7 +431,7 @@ export default function RegisterMitraPage() {
         </div>
       </div>
 
-      {/* Map Modal */}
+      {/* Modal Peta */}
       {showMap && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">

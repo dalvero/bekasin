@@ -36,12 +36,12 @@ const ProductPrimaryInfo = ({
 }: ProductPrimaryInfoProps) => {
   return (
     <div className={`space-y-4 sm:space-y-5 ${className}`}>
-      {/* Product Title - Mobile optimized */}
+      {/* Judul Produk - Dioptimalkan untuk mobile */}
       <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 leading-tight">
         {product.title}
       </h1>
 
-      {/* Rating & Stats - Mobile friendly flex */}
+      {/* Rating & Statistik - Flex ramah mobile */}
       <div className="flex items-center gap-x-2 sm:gap-x-3 gap-y-1 flex-wrap text-sm sm:text-base">
         <RatingStars rating={product.rating} />
         {product.reviewCount > 0 && (
@@ -58,12 +58,12 @@ const ProductPrimaryInfo = ({
         </span>
       </div>
 
-      {/* Price - Mobile responsive */}
+      {/* Harga - Responsif mobile */}
       <p className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-red-600 py-1 sm:py-2">
         Rp {product.price.toLocaleString("id-ID")}
       </p>
 
-      {/* Variant Selector - Mobile optimized */}
+      {/* Pemilih Varian - Dioptimalkan untuk mobile */}
       {product.variants && product.variants.length > 0 && (
         <div className="py-2">
           <ProductVariantSelector
@@ -74,7 +74,7 @@ const ProductPrimaryInfo = ({
         </div>
       )}
 
-      {/* Product Info - Mobile responsive grid */}
+      {/* Info Produk - Grid responsif mobile */}
       <div className="text-sm text-gray-600 pt-3 sm:pt-4 border-t border-gray-100 mt-3 sm:mt-4">
         <h4 className="font-semibold text-gray-700 mb-2 sm:mb-3">
           Informasi Produk:

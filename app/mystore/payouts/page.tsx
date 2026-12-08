@@ -131,7 +131,7 @@ export default function PayoutsPage() {
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Kartu Ringkasan */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center">
@@ -195,7 +195,7 @@ export default function PayoutsPage() {
         </div>
       </div>
 
-      {/* Transaction History */}
+      {/* Riwayat Transaksi */}
       <div className="bg-white shadow-sm rounded-lg border border-gray-200">
         <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-200">
           <h3 className="text-base sm:text-lg font-medium leading-6 text-gray-900">
@@ -203,7 +203,7 @@ export default function PayoutsPage() {
           </h3>
         </div>
 
-        {/* Mobile View - Card Layout */}
+        {/* Tampilan Mobile - Layout Kartu */}
         <div className="block sm:hidden">
           {transactions.length === 0 ? (
             <div className="px-4 py-12 text-center text-gray-500">
@@ -272,7 +272,7 @@ export default function PayoutsPage() {
           )}
         </div>
 
-        {/* Desktop View - Table Layout */}
+        {/* Tampilan Desktop - Layout Tabel */}
         <div className="hidden sm:block overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">

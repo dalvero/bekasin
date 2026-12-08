@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, FormEvent } from "react";
-import Image from "next/image";
 import {
   FaMapMarkerAlt,
   FaPhoneAlt,
@@ -12,6 +11,9 @@ import {
   FaWhatsapp,
   FaFacebook,
 } from "react-icons/fa";
+import SingleLocationMap from "@/app/components/maps/SingleLocationMap";
+
+const OFFICE_COORDS = { lat: -7.954472, lng: 112.62424 };
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -74,7 +76,7 @@ export default function ContactPage() {
 
             <div className="space-y-4 sm:space-y-6 text-gray-700">
               <div className="flex items-start space-x-3 sm:space-x-4 group">
-                <FaMapMarkerAlt className="h-5 w-5 sm:h-6 sm:w-6 text-teal-700 flex-shrink-0 mt-1 group-hover:animate-bounce" />
+                <FaMapMarkerAlt className="h-5 w-5 sm:h-6 sm:w-6 text-teal-700 flex-shrink-0 mt-1" />
                 <div>
                   <h3 className="font-medium text-gray-900 text-sm sm:text-base">
                     Alamat Kami
@@ -96,7 +98,7 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-center space-x-3 sm:space-x-4 group">
-                <FaPhoneAlt className="h-4 w-4 sm:h-5 sm:w-5 text-teal-700 flex-shrink-0 group-hover:animate-pulse" />
+                <FaPhoneAlt className="h-4 w-4 sm:h-5 sm:w-5 text-teal-700 flex-shrink-0" />
                 <div>
                   <h3 className="font-medium text-gray-900 text-sm sm:text-base">
                     Telepon / WhatsApp
@@ -106,7 +108,7 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-center space-x-3 sm:space-x-4 group">
-                <FaEnvelope className="h-4 w-4 sm:h-5 sm:w-5 text-teal-700 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                <FaEnvelope className="h-4 w-4 sm:h-5 sm:w-5 text-teal-700 flex-shrink-0" />
                 <div>
                   <h3 className="font-medium text-gray-900 text-sm sm:text-base">
                     Email
@@ -148,7 +150,7 @@ export default function ContactPage() {
                     aria-label="WhatsApp"
                     className="text-gray-400 cursor-default transition-colors"
                   >
-                    <FaWhatsapp className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <FaWhatsapp className="cursor-pointer h-5 w-5 sm:h-6 sm:w-6 hover:text-green-700 transition-colors" />
                   </a>
                   <a
                     href="https://facebook.com/bekasin.id"
@@ -160,25 +162,6 @@ export default function ContactPage() {
                     <FaFacebook className="h-5 w-5 sm:h-6 sm:w-6" />
                   </a>
                 </div>
-              </div>
-            </div>
-
-            <div className="mt-6 sm:mt-10">
-              <h3 className="font-medium text-teal-700 mb-3 text-sm sm:text-base">
-                Lokasi Kami
-              </h3>
-              <div className="rounded-lg overflow-hidden shadow-md">
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d8787.6052447585!2d112.62423985498225!3d-7.954472142073712!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sid!4v1748359934556!5m2!1sen!2sid"
-                  width="100%"
-                  height="250"
-                  className="sm:h-80"
-                  style={{ border: 0 }}
-                  allowFullScreen={false}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Peta Lokasi Bekasin"
-                ></iframe>
               </div>
             </div>
           </div>
@@ -202,7 +185,7 @@ export default function ContactPage() {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
                   placeholder="Masukkan nama lengkap"
                 />
               </div>
@@ -221,7 +204,7 @@ export default function ContactPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
                   placeholder="example@email.com"
                 />
               </div>
@@ -240,7 +223,7 @@ export default function ContactPage() {
                   required
                   value={formData.subject}
                   onChange={handleChange}
-                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base"
                   placeholder="Pertanyaan tentang produk..."
                 />
               </div>
@@ -259,7 +242,7 @@ export default function ContactPage() {
                   required
                   value={formData.message}
                   onChange={handleChange}
-                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base resize-none"
+                  className="w-full px-3 sm:px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-500 transition duration-150 ease-in-out text-sm sm:text-base resize-none"
                   placeholder="Tuliskan pesan Anda di sini..."
                 ></textarea>
               </div>
@@ -268,10 +251,10 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 border border-transparent rounded-md shadow-sm text-sm sm:text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 transition ease-in-out duration-150 ${
+                  className={`cursor-pointer w-full inline-flex items-center justify-center px-4 sm:px-6 py-2.5 sm:py-3 border border-transparent rounded-md shadow-sm text-sm sm:text-base font-medium text-white focus:outline-none transition ease-in-out duration-150 ${
                     isSubmitting
                       ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-teal-600 hover:bg-teal-700 focus:ring-teal-500"
+                      : "bg-teal-600 hover:bg-teal-700"
                   }`}
                 >
                   {isSubmitting ? (
@@ -289,7 +272,7 @@ export default function ContactPage() {
                           r="10"
                           stroke="currentColor"
                           strokeWidth="4"
-                        ></circle>
+                        />
                         <path
                           className="opacity-75"
                           fill="currentColor"
@@ -323,17 +306,24 @@ export default function ContactPage() {
                 </div>
               )}
             </form>
+          </div>
 
-            {/* <div className="mt-6 sm:mt-10 flex justify-center">
-              <Image
-                src="/images/contact.gif"
-                alt="Contact Animation"
-                width={560}
-                height={500}
-                className=""
-                unoptimized
+          <div className="lg:col-span-2 pt-4 border-t border-gray-100">
+            <h3 className="font-medium text-teal-700 mb-3 text-sm sm:text-base">
+              Lokasi Kami
+            </h3>
+            <div className="rounded-lg overflow-hidden shadow-md">
+              <SingleLocationMap
+                centerLat={OFFICE_COORDS.lat}
+                centerLng={OFFICE_COORDS.lng}
+                markerLat={OFFICE_COORDS.lat}
+                markerLng={OFFICE_COORDS.lng}
+                zoom={16}
+                popupText="Kantor Bekasin — Jl. Kaliurang Barat No. 125, Malang"
+                showControls={false}
+                className="h-72 sm:h-96 w-full"
               />
-            </div> */}
+            </div>
           </div>
         </div>
       </div>

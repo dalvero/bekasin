@@ -82,7 +82,7 @@ const StatCard = ({
   );
 };
 
-// Empty State Component
+// Komponen Tampilan Kosong
 const EmptyState = ({
   icon: Icon,
   title,
@@ -195,7 +195,7 @@ export default function MyStoreDashboardPage() {
     );
   }
 
-  // Error State
+  // Tampilan Error
   if (error) {
     return (
       <div className="text-center py-10">
@@ -207,7 +207,7 @@ export default function MyStoreDashboardPage() {
     );
   }
 
-  // Empty State - No Data Yet
+  // Tampilan Kosong - Belum Ada Data
   if (!isLoading && !summary) {
     return (
       <div className="space-y-8">
@@ -224,7 +224,7 @@ export default function MyStoreDashboardPage() {
     );
   }
 
-  // Main Dashboard View
+  // Tampilan Utama Dasbor
   return (
     <div className="space-y-8">
       {/* Kartu Statistik Utama */}

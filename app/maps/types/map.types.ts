@@ -73,7 +73,7 @@ export interface LayerConfig {
   isActive: boolean;
 }
 
-//  Routing interfaces
+// Interface routing
 export interface UserLocation {
   latitude: number;
   longitude: number;
@@ -110,7 +110,6 @@ export interface PartnerResponse {
 export interface WasteFacilitiesResponse {
   facilities: {
     bankSampah: WasteFacility[];
-    lembagaTpa: WasteFacility[];
     tpa: WasteFacility[];
     tpst3r: WasteFacility[];
   };

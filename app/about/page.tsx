@@ -207,9 +207,9 @@ export default function AboutPage() {
         </p>
         <Link
           href="/products"
-          className="inline-block bg-[#488b8f] text-white py-3 px-6 rounded-[25px] no-underline font-semibold text-[0.9rem] transition duration-200 hover:bg-[#3b7174] hover:scale-105"
+          className="inline-block bg-[#488b8f] text-white py-3 px-6 rounded-[25px] no-underline font-semibold text-[0.9rem] hover:bg-[#3b7174]"
         >
-          Mulai Jelajahi Sekarang!
+           Mulai Jelajahi Sekarang!
         </Link>
       </footer>
     </div>

@@ -119,7 +119,7 @@ export default function StoreDisplayProductCard({
   const handleWishlist = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
 
-    // Check if user is authenticated
+    // Cek apakah user sudah login
     if (!session?.user) {
       toast.custom(
         (t) => (
@@ -138,14 +138,14 @@ export default function StoreDisplayProductCard({
       return;
     }
 
-    // Prevent multiple clicks
+    // Cegah klik ganda
     if (wishlistLoading) return;
 
     setWishlistLoading(true);
 
     try {
       if (isInWishlist) {
-        // Remove from wishlist
+        // Hapus dari wishlist
         const res = await fetch(`/api/wishlist?productId=${id}`, {
           method: "DELETE",
         });
@@ -169,7 +169,7 @@ export default function StoreDisplayProductCard({
           throw new Error("Gagal menghapus dari wishlist");
         }
       } else {
-        // Add to wishlist
+        // Tambah ke wishlist
         const res = await fetch("/api/wishlist", {
           method: "POST",
           headers: {
@@ -285,7 +285,7 @@ export default function StoreDisplayProductCard({
 
   return (
     <div className="relative">
-      {/* SVG Condition Label - Outside Card */}
+      {/* Label Kondisi SVG - Di Luar Card */}
       {condition && (
         <div className="absolute top-28 -left-2 flex items-center z-50 pointer-events-none">
           <Image
@@ -301,7 +301,7 @@ export default function StoreDisplayProductCard({
         </div>
       )}
 
-      {/* Product Card */}
+      {/* Card Produk */}
       <div className="bg-white rounded-lg hover:shadow-lg transition-all duration-300 flex flex-col h-80 overflow-hidden border border-gray-50">
         <div
           onClick={handleProductClick}

@@ -36,7 +36,7 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
           display: none;
         }
       `}</style>
-      {/* Top Half - Dark */}
+      {/* Bagian Atas - Gelap */}
       <div className="bg-teal-900  text-white p-6 pb-12">
         <div className="flex items-center justify-between mb-8">
           <div className="mt-1">
@@ -57,7 +57,7 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
           </button>
         </div>
 
-        {/* Welcome Section */}
+        {/* Bagian Sambutan */}
         <div className="mb-6">
           <h3 className="text-2xl font-semibold mb-2">Butuh bantuan?</h3>
           <h4 className="text-xl font-semibold text-gray-300">
@@ -66,9 +66,9 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
         </div>
       </div>
 
-      {/* Bottom Half - White */}
+      {/* Bagian Bawah - Putih */}
       <div className="bg-gray-200 text-gray-900 px-6 mt-0 sm:-mt-2 pt-4 min-h-[50vh] pb-10">
-        {/* Status Card - Overlapping */}
+        {/* Card Status - Bertumpuk */}
         <div className="bg-white border border-gray-200 rounded-xl p-2 mb-2 sm:mb-2 shadow-sm -mt-16">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle className="text-green-500" size={24} />
@@ -81,9 +81,9 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* Tombol Aksi */}
         <div className="space-y-3 bg-white border pb-35 sm:pb-40 border-gray-200 rounded-xl p-4 mb-6 shadow-sm">
-          {/* Send Message Button */}
+          {/* Tombol Kirim Pesan */}
           <button
             onClick={() => onSelectMode("cs")}
             className="w-full flex items-center justify-between p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors group"
@@ -95,7 +95,7 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
             <Send size={16} className="text-blue-500" />
           </button>
 
-          {/* AI Chatbot Button */}
+          {/* Tombol Chatbot AI */}
           <button
             onClick={() => onSelectMode("chatbot")}
             className="w-full flex items-center justify-between p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors group"
@@ -109,7 +109,7 @@ const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
         </div>
       </div>
 
-      {/* Bottom Navigation */}
+      {/* Navigasi Bawah */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100">
         <div className="flex items-center justify-around py-4">
           <button className="flex flex-col items-center gap-1 text-blue-400">

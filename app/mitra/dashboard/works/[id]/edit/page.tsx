@@ -5,14 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { FiUpload, FiX } from "react-icons/fi";
 
-interface Work {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  tags: string[];
-  images: string[];
-}
+import type { PartnerWork as Work } from "@/types/partner";
 
 interface Props {
   params: {
@@ -23,7 +16,7 @@ interface Props {
 export default function EditWorkPage({ params }: Props) {
   const router = useRouter();
   const [work, setWork] = useState<Work | null>(null);
-  const [formData, setFormData] = useState<Omit<Work, "id">>({
+  const [formData, setFormData] = useState<Omit<Work, "id" | "createdAt">>({
     title: "",
     description: "",
     category: "",

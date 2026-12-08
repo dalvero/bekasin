@@ -13,15 +13,7 @@ import {
   FiTool,
 } from "react-icons/fi";
 
-interface Work {
-  id: string;
-  title: string;
-  description: string;
-  images: string[];
-  category: string;
-  tags: string[];
-  createdAt: string;
-}
+import type { PartnerWork as Work } from "@/types/partner";
 
 interface DashboardData {
   totalWorks: number;

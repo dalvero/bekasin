@@ -147,7 +147,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen w-full flex bg-[#f8fafb] text-gray-800">
-      {/* Mobile Backdrop */}
+      {/* Latar Belakang Mobile */}
       {isMobileSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/30 z-40 md:hidden"
@@ -155,7 +155,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         />
       )}
 
-      {/* Floating Rounded Teal Gradient Sidebar */}
+      {/* Sidebar Melayang Gradasi Teal */}
       <aside
         className={`fixed md:sticky top-0 left-0 z-50 md:z-auto h-screen p-2.5 transition-all duration-200 flex-shrink-0 ${
           isMobileSidebarOpen
@@ -164,7 +164,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         } ${isDesktopSidebarVisible ? "w-[244px]" : "md:w-0 md:p-0 md:overflow-hidden"}`}
       >
         <div className="h-full w-56 rounded-2xl bg-gradient-to-b from-teal-600 via-teal-700 to-teal-900 text-white shadow-lg flex flex-col overflow-hidden">
-          {/* Brand Header */}
+          {/* Header Merek */}
           <div className="flex items-center justify-between px-4 pt-4 pb-3">
             <Link
               href="/admin"
@@ -194,7 +194,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </button>
           </div>
 
-          {/* Navigation Sections */}
+          {/* Bagian Navigasi */}
           <nav className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-4 scrollbar-hide">
             {adminNavSections.map((section) => (
               <div key={section.label}>
@@ -228,7 +228,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          {/* Footer: Situs Utama + Admin Profile */}
+          {/* Footer: Situs Utama + Profil Admin */}
           <div className="p-2.5 border-t border-white/15 space-y-1.5">
             <Link
               href="/"
@@ -273,9 +273,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Area Konten Utama */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Floating Rounded Top Bar */}
+        {/* Bilah Atas Melayang */}
         <header className="sticky top-2.5 z-30 mx-3.5 sm:mx-5 mt-2.5 h-14 px-4 sm:px-5 bg-white/95 backdrop-blur-xs border border-gray-100 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.03)] flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
             <button

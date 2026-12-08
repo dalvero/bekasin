@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
       if (maxPrice) whereCondition.price.lte = parseInt(maxPrice);
     }
 
-    // Get filter counts if requested
+    // Hitung filter jika diminta
     let filterData = null;
     if (getFilters) {
       const baseWhere: Prisma.ProductWhereInput = {

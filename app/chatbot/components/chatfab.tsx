@@ -60,7 +60,7 @@ const ChatFab: React.FC<ChatFabProps> = ({ onClick, isOpen }) => {
     // Welcome image akan muncul setiap refresh karena tidak lagi cek sessionStorage
   }, []);
 
-  // Prevent hydration mismatch
+  // Cegah hydration mismatch
   if (!mounted) {
     return null;
   }
@@ -86,7 +86,7 @@ const ChatFab: React.FC<ChatFabProps> = ({ onClick, isOpen }) => {
 
   return (
     <>
-      {/* Welcome Image */}
+      {/* Gambar Sambutan */}
       {showWelcomeImage && !hasInteracted && (
         <div
           className="fixed bottom-0 right-2 md:bottom-[-5px] md:right-[10px] cursor-pointer z-[998] transition-all duration-300 ease-in-out hover:scale-102 bg-transparent"
@@ -111,7 +111,7 @@ const ChatFab: React.FC<ChatFabProps> = ({ onClick, isOpen }) => {
         </div>
       )}
 
-      {/* Chat FAB - Only show when welcome image is not visible */}
+      {/* Chat FAB - Tampil hanya saat gambar sambutan tersembunyi */}
       {(!showWelcomeImage || hasInteracted) && (
         <button
           className="fixed bottom-0 right-6 bg-teal-700 hover:bg-teal-800 text-white border-none rounded-t-[10px] w-[120px] h-[42px] md:w-[120px] md:h-[45px] sm:w-14 sm:h-14 text-[28px] md:text-[28px] sm:text-2xl shadow-lg cursor-pointer flex justify-center items-center z-[999] transition-all duration-200 ease-in-out hover:scale-[1.01] sm:rounded-t-[10px] sm:bottom-0"

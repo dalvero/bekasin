@@ -18,7 +18,7 @@ export const useMapSearch = (
   showStores: boolean,
   showPartners: boolean
 ) => {
-  // Enhanced product search with flexible matching
+  // Pencarian produk dengan pencocokan fleksibel
   const searchProducts = async (query: string): Promise<Product[]> => {
     try {
       console.log("Searching products with query:", query);
@@ -85,7 +85,7 @@ export const useMapSearch = (
         return;
       }
 
-      // PRODUCT SEARCH LOGIC
+      // Logika pencarian produk
       console.log(
         'Checking if searchType === "product":',
         searchType === "product"
@@ -110,7 +110,7 @@ export const useMapSearch = (
             );
           }
 
-          // Clear existing product markers
+          // Hapus marker produk yang ada
           if (productLayerRef.current) {
             console.log("Clearing previous product markers");
             productLayerRef.current.clearLayers();
@@ -119,7 +119,7 @@ export const useMapSearch = (
             return;
           }
 
-          // Get all stores for all matching products
+          // Ambil semua toko untuk produk yang cocok
           const allStores: Store[] = [];
           const productStoreMap = new Map<string, Store[]>();
 
@@ -141,13 +141,13 @@ export const useMapSearch = (
             );
           }
 
-          // Remove duplicates based on store ID
+          // Hapus duplikat berdasarkan ID toko
           const uniqueStores = allStores.filter(
             (store, index, self) =>
               index === self.findIndex((s) => s.id === store.id)
           );
 
-          // Create product markers for all unique stores
+          // Buat marker produk untuk setiap toko unik
           uniqueStores.forEach((store, index) => {
             console.log(`Creating marker ${index + 1} for store:`, store);
 
@@ -171,13 +171,13 @@ export const useMapSearch = (
                 marker = L.marker([store.latitude, store.longitude]);
               }
 
-              // Find which products this store sells from our search
+              // Cari produk dari hasil pencarian yang dijual toko ini
               const storeProducts = products.filter((product) => {
                 const productStores = productStoreMap.get(product.id) || [];
                 return productStores.some((s) => s.id === store.id);
               });
 
-              // Generate popup content using the FIXED component with cache busting
+              // Buat konten popup dengan cache busting
               const timestamp = Date.now();
               console.log(
                 `Generating popup content for store ${store.id} at timestamp ${timestamp}`
@@ -190,7 +190,7 @@ export const useMapSearch = (
                 totalProductsFound: products.length,
               });
 
-              // Add timestamp to ensure popup content is not cached
+              // Tambah timestamp agar konten popup tidak di-cache
               const finalPopupContent = `
                 <div data-timestamp="${timestamp}">
                   ${popupContent}
@@ -203,12 +203,12 @@ export const useMapSearch = (
                 className: `custom-popup popup-${timestamp}`,
               });
 
-              // Add event listener to force content refresh when popup opens
+              // Tambah event listener untuk refresh konten saat popup dibuka
               marker.on("popupopen", function (e) {
                 console.log(
                   `Popup opened for store ${store.id} at ${new Date().toISOString()}`
                 );
-                // Force a small delay to ensure DOM is ready
+                // Beri jeda singkat agar DOM siap
                 setTimeout(() => {
                   const popup = e.popup;
                   if (popup && popup.update) {
@@ -226,7 +226,7 @@ export const useMapSearch = (
             }
           });
 
-          // Fit map to show all stores
+          // Sesuaikan peta untuk menampilkan semua toko
           if (uniqueStores.length > 0) {
             const validStores = uniqueStores.filter(
               (store) => store.latitude && store.longitude
@@ -252,12 +252,12 @@ export const useMapSearch = (
       
       console.log("Executing enhanced location search...");
 
-      // Make location search more flexible too
+      // Buat pencarian lokasi lebih fleksibel
       const normalizeQuery = (text: string) =>
         text.toLowerCase().replace(/[^a-z0-9]/g, "");
       const normalizedQuery = normalizeQuery(query);
 
-      // Search in districts with flexible matching
+      // Cari di daftar kecamatan dengan pencocokan fleksibel
       const foundDistrict = districts.find((d) => {
         const normalizedDistrict = normalizeQuery(d);
         return (
@@ -282,7 +282,7 @@ export const useMapSearch = (
 
       let found = false;
 
-      // Enhanced store search with flexible matching
+      // Pencarian toko dengan pencocokan fleksibel
       if (storeLayerRef.current && showStores) {
         console.log("Searching in stores with flexible matching...");
         const layers = storeLayerRef.current.getLayers() as L.Marker[];
@@ -309,7 +309,7 @@ export const useMapSearch = (
         }
       }
 
-      // Enhanced partner search with flexible matching
+      // Pencarian mitra dengan pencocokan fleksibel
       if (partnerLayerRef.current && showPartners) {
         console.log("Searching in partners with flexible matching...");
         const layers = partnerLayerRef.current.getLayers() as L.Marker[];

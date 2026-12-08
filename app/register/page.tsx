@@ -455,7 +455,7 @@ export default function RegisterPage() {
                   </button>
                 </div>
 
-                {/* Password Requirements Checklist */}
+                {/* Daftar Syarat Password */}
                 <ul className="mt-2.5 space-y-1.5">
                   {passwordChecks.map((rule) => (
                     <li
@@ -593,7 +593,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen w-full bg-white flex flex-col">
-      {/* Top Center Logo */}
+      {/* Logo Atas Tengah */}
       <header className="w-full pt-3 pb-2 flex justify-center">
         <Link href="/" aria-label="Kembali ke Beranda Bekasin">
           <Image
@@ -607,10 +607,10 @@ export default function RegisterPage() {
         </Link>
       </header>
 
-      {/* Main 2-Column Content */}
+      {/* Konten Utama 2 Kolom */}
       <main className="flex-1 flex items-center justify-center px-6 pb-12">
         <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 items-center gap-10 lg:gap-16">
-          {/* Left Column: Illustration & Tagline */}
+          {/* Kolom Kiri: Ilustrasi & Tagline */}
           <div className="hidden md:flex flex-col items-center text-center">
             <Image
               src="/images/register.png"
@@ -628,7 +628,7 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {/* Right Column: Register Card */}
+          {/* Kolom Kanan: Card Daftar */}
           <div className="bg-white p-8 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.08)] border border-gray-100 w-full max-w-[400px] mx-auto">
             {renderStep()}
             {step !== "success" && (

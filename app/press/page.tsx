@@ -4,15 +4,15 @@
 import { NextPage } from "next";
 import Head from "next/head";
 import Image from "next/image";
-import Link from "next/link"; // Import Link for Next.js routing
+import Link from "next/link"; // Import Link untuk routing Next.js
 import {
   FileText,
   Cookie,
   Info,
   MessageSquare,
-  Newspaper, // For Press section
-  Download, // For Press Kit assets
-  Mail, // For Press Contacts
+  Newspaper, // Untuk bagian Pers
+  Download, // Untuk aset Press Kit
+  Mail, // Untuk Kontak Pers
 } from "lucide-react";
 
 // KOMPONEN: Ikon generik dari Heroicons (tetap dipertahankan untuk konsistensi gaya)
@@ -148,7 +148,7 @@ const PressPage: NextPage = () => {
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 bg-indigo-100 text-indigo-600 rounded-full p-2">
                       <Icon path="M12 21a9 9 0 100-18 9 9 0 000 18zM12 10.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM12 15a1 1 0 01-1-1V8a1 1 0 112 0v6a1 1 0 01-1 1z" />{" "}
-                      {/* Icon: Info Circle */}
+                      {/* Ikon: Info Circle */}
                     </div>
                     <h2 className="text-2xl font-semibold text-gray-800">
                       Tentang Bekasin
@@ -192,7 +192,7 @@ const PressPage: NextPage = () => {
                           <Image
                             src={asset.preview}
                             alt={asset.name}
-                            width={100} // Increased size for better preview
+                            width={100} // Ukuran diperbesar untuk preview lebih baik
                             height={100}
                             className="max-h-24 object-contain"
                           />

@@ -313,7 +313,7 @@ export default function ArticleListPage() {
 
   return (
     <main className="w-full min-h-screen bg-slate-50 text-gray-800">
-      {/* Hero Section */}
+      {/* Bagian Hero */}
       {heroArticle && (
         <div className="relative w-full h-[46vh] sm:h-[54vh] group overflow-hidden">
           <div className="absolute inset-0">

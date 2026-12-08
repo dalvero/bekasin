@@ -98,7 +98,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
     Record<string, boolean>
   >({});
 
-  // Transform API product to format yang dibutuhkan ProductCard
+  // Ubah produk API ke format yang dibutuhkan ProductCard
   const transformApiProductToCardProduct = (
     apiProduct: ProductItemFromAPI
   ): ProductItem => {
@@ -106,7 +106,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
       id: apiProduct.id,
       title: apiProduct.title,
       price: apiProduct.price,
-      images: apiProduct.images.map((url) => ({ url })), // Convert string[] ke { url: string }[]
+      images: apiProduct.images.map((url) => ({ url })), // Konversi string[] ke { url: string }[]
       slug: apiProduct.slug,
       condition: apiProduct.condition,
       category: apiProduct.category,
@@ -286,7 +286,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
   return (
     <div className="min-h-screen bg-white pt-24 pb-8">
       <div className="w-full max-w-[1200px] mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8">
-        {/* Header Section */}
+        {/* Bagian Header */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
           <div
             className={`relative h-48 sm:h-56 md:h-64 ${storeData.bannerUrl ? "" : "bg-gradient-to-r from-teal-500 to-cyan-600"}`}
@@ -506,7 +506,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
             </div>
           )}
 
-        {/* Products Section */}
+        {/* Bagian Produk */}
         <div className="bg-white rounded-xl overflow-hidden">
           <div className="p-4 sm:p-6">
             <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6 flex items-center gap-2.5 text-gray-800">

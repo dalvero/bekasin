@@ -161,7 +161,7 @@ export default function OrdersPage() {
           </p>
         </div>
 
-        {/* Filters */}
+        {/* Filter */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="relative">
             <input
@@ -195,7 +195,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {/* Orders List */}
+      {/* Daftar Pesanan */}
       {currentOrders.length === 0 ? (
         <div className="text-center py-10 rounded-lg border border-dashed border-gray-200">
           <FiPackage className="mx-auto h-9 w-9 text-gray-300" />
@@ -210,7 +210,7 @@ export default function OrdersPage() {
         </div>
       ) : (
         <>
-          {/* Mobile Card View */}
+          {/* Tampilan Kartu Mobile */}
           <div className="block sm:hidden space-y-3">
             {currentOrders.map((order) => {
               const badge = getStatusBadge(order.status);
@@ -260,7 +260,7 @@ export default function OrdersPage() {
             })}
           </div>
 
-          {/* Desktop Table View */}
+          {/* Tampilan Tabel Desktop */}
           <div className="hidden sm:block rounded-lg border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">

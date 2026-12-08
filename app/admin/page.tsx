@@ -199,7 +199,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-4">
-      {/* Greeting Row */}
+      {/* Baris Sambutan */}
       <div>
         <h2 className="text-lg sm:text-xl font-bold text-gray-900">
           Selamat datang kembali, {session?.user?.name || "Admin"}!
@@ -209,7 +209,7 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* Stat Cards Row */}
+      {/* Baris Kartu Statistik */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {statCards.map((card) => (
           <div
@@ -238,9 +238,9 @@ export default function AdminDashboardPage() {
         ))}
       </div>
 
-      {/* Lower Bento Grid (2/3 Overview + 1/3 Quick Actions) */}
+      {/* Grid Bawah (2/3 Ringkasan + 1/3 Aksi Cepat) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-        {/* Left Main Card: Platform Summary */}
+        {/* Kartu Utama Kiri: Ringkasan Platform */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -278,7 +278,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Right Column: Quick Links */}
+        {/* Kolom Kanan: Tautan Cepat */}
         <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <h3 className="text-sm font-semibold text-gray-900 mb-0.5">
             Aksi Cepat

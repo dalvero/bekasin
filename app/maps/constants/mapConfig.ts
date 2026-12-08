@@ -1,12 +1,10 @@
 import malangBoundaries from "../json/malang.json";
 import bankSampah from "../json/bank-sampah.json";
-import lembagaTpa from "../json/lembaga-tpa.json";
 import tpa from "../json/tpa.json";
 import tpst3r from "../json/tpst3r.json";
 
 export const typedMalangBoundaries = malangBoundaries as any;
 export const typedBankSampah = bankSampah as any;
-export const typedLembagaTpa = lembagaTpa as any;
 export const typedTpa = tpa as any;
 export const typedTpst3r = tpst3r as any;
 
@@ -16,13 +14,6 @@ export const layerConfigs = [
     name: "Bank Sampah",
     data: typedBankSampah,
     icon: "/marker/bank-sampah.svg",
-    isActive: false,
-  },
-  {
-    id: "lembaga-tpa",
-    name: "Lembaga TPA",
-    data: typedLembagaTpa,
-    icon: "/marker/lembaga-tpa.svg",
     isActive: false,
   },
   {
@@ -41,7 +32,7 @@ export const layerConfigs = [
   },
 ];
 
-// NEW: Product marker configuration
+// Baru: konfigurasi marker produk
 export const productMarkerConfig = {
   icon: "/marker/products.svg",
   iconSize: [32, 32] as [number, number],

@@ -31,7 +31,7 @@ export default function CartPage() {
 
   const isHydrated = useCartStore((state) => state.isHydrated);
 
-  // Group items by store
+  // Kelompokkan item per toko
   const groupedItems = isHydrated
     ? items.reduce(
         (acc, item) => {
@@ -60,7 +60,7 @@ export default function CartPage() {
     selectAllItems(e.target.checked);
   };
 
-  // Handle select all items in a store
+  // Pilih semua item di toko
   const handleSelectStoreItems = (storeId: string, checked: boolean) => {
     const storeItems = groupedItems[storeId]?.items || [];
     storeItems.forEach((item) => {
@@ -180,7 +180,7 @@ export default function CartPage() {
       return;
     }
 
-    // Check if all selected items are from the same store
+    // Pastikan semua item dipilih dari toko yang sama
     const selectedStores = [
       ...new Set(itemsToCheckout.map((item) => item.storeId)),
     ];
@@ -200,7 +200,7 @@ export default function CartPage() {
     }
   };
 
-  // Get selected store info for summary
+  // Ambil info toko terpilih untuk ringkasan
   const getSelectedStoreInfo = () => {
     const checkoutItems = items.filter(
       (item) => item.selectedForCheckout !== false
@@ -232,7 +232,7 @@ export default function CartPage() {
 
         {items.length === 0 ? (
           <div className="text-center py-6 sm:py-16 bg-white p-3 sm:p-8 rounded-lg shadow-md">
-            {/* Desktop Layout */}
+            {/* Layout Desktop */}
             <div className="hidden sm:flex items-center justify-center gap-6">
               <Image
                 src="/images/keranjang.svg"
@@ -257,7 +257,7 @@ export default function CartPage() {
               </div>
             </div>
 
-            {/* Mobile Layout */}
+            {/* Layout Mobile */}
             <div className="sm:hidden flex flex-col items-center">
               <Image
                 src="/images/keranjang.svg"
@@ -312,14 +312,14 @@ export default function CartPage() {
                 </div>
               </div>
 
-              {/* Items grouped by store */}
+              {/* Item dikelompokkan per toko */}
               <div className="bg-white rounded-b-lg shadow-sm">
                 {Object.entries(groupedItems).map(([storeId, storeData]) => (
                   <div
                     key={storeId}
                     className="border-b border-gray-100 last:border-b-0"
                   >
-                    {/* Store Header */}
+                    {/* Header Toko */}
                     <div className="bg-gray-50 px-4 py-3 flex items-center justify-between">
                       <div className="flex items-center">
                         <input
@@ -340,7 +340,7 @@ export default function CartPage() {
                       </span>
                     </div>
 
-                    {/* Store Items */}
+                    {/* Item Toko */}
                     <div className="divide-y divide-gray-200">
                       {storeData.items.map((item) => (
                         <div key={item.id} className="p-4 sm:p-6">
@@ -406,7 +406,7 @@ export default function CartPage() {
                                 </button>
                               </div>
 
-                              {/* Quantity Controls */}
+                              {/* Kontrol Kuantitas */}
                               <div className="mt-3 flex items-center">
                                 <div className="flex items-center border border-gray-300 rounded-md">
                                   <button
@@ -487,7 +487,7 @@ export default function CartPage() {
                   Ringkasan Belanja
                 </h2>
 
-                {/* Selected Store Info */}
+                {/* Info Toko Terpilih */}
                 {selectedStoreInfo && (
                   <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
                     <div className="flex items-center">

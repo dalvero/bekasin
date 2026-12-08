@@ -40,7 +40,7 @@ interface ArticleDetail {
 const cleanArticleContent = (content: string, title: string): string => {
   let cleanedContent = content;
 
-  // Escape special regex characters in title
+  // Escape karakter regex khusus pada judul
   const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   // Hapus semua h1 tag yang mengandung judul (case insensitive)
@@ -237,7 +237,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         `,
         }}
       />
-      {/* Header Section */}
+      {/* Bagian Header */}
       <div className="w-full max-w-3xl bg-white px-5 md:px-10 pt-6 md:pt-8 pb-4 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start gap-5 pb-4 border-b border-gray-200">
           <div className="flex-1 max-w-full">
@@ -253,7 +253,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               {article.title}
             </h1>
 
-            {/* Meta Information */}
+            {/* Informasi Meta */}
             <div className="space-y-0.5 text-xs sm:text-sm text-gray-600">
               {article.authorName && (
                 <p className="font-semibold text-gray-900">
@@ -287,7 +287,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Tombol Aksi */}
           <div className="flex items-center gap-2.5 pt-1 md:pt-0 shrink-0">
             <button
               type="button"
@@ -307,7 +307,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </div>
       </div>
 
-      {/* Main Image */}
+      {/* Gambar Utama */}
       {article.mainImageUrl && (
         <div className="w-full max-w-3xl mx-auto bg-white px-5 md:px-10 pb-2 shadow-sm">
           <div className="w-full aspect-video md:aspect-[16/9] relative overflow-hidden rounded-lg">
@@ -328,7 +328,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </div>
       )}
 
-      {/* Article Content */}
+      {/* Konten Artikel */}
       <div className="w-full max-w-3xl bg-white shadow-sm mb-12">
         <article className="px-5 md:px-10 pt-5 md:pt-6 pb-10 md:pb-12">
           <div
@@ -382,7 +382,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </article>
       </div>
 
-      {/* Related Articles */}
+      {/* Artikel Terkait */}
       {article.relatedArticles && article.relatedArticles.length > 0 && (
         <div className="w-full max-w-3xl mt-2 px-5 md:px-0">
           <h1 className="mb-4 pb-2 font-bold text-xl border-b-2 border-gray-300">

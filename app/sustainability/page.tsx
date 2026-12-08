@@ -112,7 +112,7 @@ const SustainabilityPage: NextPage = () => {
       </Head>
 
       <div className="bg-white min-h-screen">
-        {/* Hero Section (Dipertahankan) */}
+        {/* Bagian Hero (Dipertahankan) */}
         <div className="relative h-[50vh] rounded-b-xl sm:h-[60vh] w-full flex items-center justify-center text-center text-white overflow-hidden">
           <Image
             src="/img/sustain.jpg"

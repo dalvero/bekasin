@@ -7,21 +7,21 @@ import EmailProvider from "next-auth/providers/email";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
-// Remove conflicting declarations - use the ones from next-auth.d.ts only
+// Hapus deklarasi bentrok - gunakan yang dari next-auth.d.ts saja
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   secret: process.env.NEXTAUTH_SECRET,
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 30 * 24 * 60 * 60, // 30 hari
   },
   providers: [
     // Google OAuth Provider
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-      allowDangerousEmailAccountLinking: true, // PENTING: Enable account linking
+      allowDangerousEmailAccountLinking: true, // PENTING: Aktifkan account linking
     }),
 
     // Email Provider untuk magic link (hanya jika email config tersedia)
@@ -71,7 +71,7 @@ export const authOptions: NextAuthOptions = {
             );
           }
 
-          // Verify password
+          // Verifikasi password
           const isValidPassword = await bcrypt.compare(
             credentials.password,
             user.password
@@ -81,7 +81,7 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Password salah");
           }
 
-          // Return user with all required properties from next-auth.d.ts
+          // Kembalikan user dengan semua properti dari next-auth.d.ts
           return {
             id: user.id,
             email: user.email,
@@ -182,7 +182,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/login",
-    error: "/login", // Redirect errors to login page
+    error: "/login", // Arahkan error ke halaman login
   },
   events: {
     async createUser({ user }) {

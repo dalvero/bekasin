@@ -306,7 +306,7 @@ export default function AddressesPage() {
         </div>
       )}
 
-      {/* Modal Add/Edit Alamat */}
+      {/* Modal Tambah/Edit Alamat */}
       {showModal && (
         <div
           className="fixed inset-0 bg-black/30 flex items-center justify-center z-[1000] p-4"

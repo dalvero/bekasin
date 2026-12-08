@@ -15,9 +15,9 @@ interface MessageProps {
   message: MessageData;
 }
 
-// Enhanced markdown parsing for farming content
+// Parsing markdown lanjutan untuk konten farming
 const parseMarkdown = (text: string) => {
-  // Split by double newlines untuk paragraphs
+  // Pisah dengan newline ganda untuk paragraf
   const paragraphs = text.split(/\n\s*\n/);
 
   return paragraphs.map((paragraph, paragraphIndex) => {
@@ -25,38 +25,38 @@ const parseMarkdown = (text: string) => {
       return <br key={paragraphIndex} />;
     }
 
-    // Split paragraph ke lines untuk handle lists dan formatting
+    // Pisah paragraf ke baris untuk list dan format
     const lines = paragraph.split("\n");
     const processedLines = lines
       .map((line, lineIndex) => {
         if (!line.trim()) return null;
 
-        // Enhanced processing untuk farming terms dan formatting
+        // Pemrosesan lanjutan untuk istilah farming dan format
         let processedText = line
-          .replace(/\*{3,}/g, "**") // Replace triple+ asterisks dengan double
-          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") // Convert **text** to bold
-          .replace(/\*([^*]+)\*/g, "<em>$1</em>") // Convert *text* to italic
-          // Highlight prices
+          .replace(/\*{3,}/g, "**") // Ganti 3+ asterisk dengan 2
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") // Ubah **text** jadi bold
+          .replace(/\*([^*]+)\*/g, "<em>$1</em>") // Ubah *text* jadi italic
+          // Sorot harga
           .replace(
             /(Rp\s?[\d.,]+)/g,
             "<strong style='color: #059669;'>$1</strong>"
           )
-          // Highlight quantities
+          // Sorot kuantitas
           .replace(/([0-9]+)\s?(kg|gram|ton|liter)/gi, "<strong>$1 $2</strong>")
-          // Status badges
+          // Badge status
           .replace(
             /(TERSEDIA|HABIS|PREORDER|VERY_GOOD|GOOD|FAIR)/gi,
             "<span style='background: #dcfce7; padding: 2px 6px; border-radius: 4px; font-size: 0.85em; color: #065f46;'>$1</span>"
           )
-          // Handle numbered lists (1. 2. 3.)
+          // Tangani list bernomor (1. 2. 3.)
           .replace(/^(\d+\.\s)(.+)/, "<strong>$1</strong>$2")
-          // Handle bullet points with dashes
+          // Tangani bullet point dengan strip
           .replace(
             /^(\s*-\s)(.+)/,
             "<span style='color: #6b7280;'>$1</span>$2"
           );
 
-        // Check if this is a list item
+        // Cek apakah ini item list
         const isListItem = /^\s*[\d]+\./.test(line) || /^\s*-/.test(line);
 
         if (isListItem) {
@@ -84,7 +84,7 @@ const parseMarkdown = (text: string) => {
           );
         }
       })
-      .filter(Boolean); // Remove null items
+      .filter(Boolean); // Hapus item null
 
     return (
       <div

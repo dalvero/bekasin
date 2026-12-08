@@ -54,7 +54,7 @@ export default function AddressesPage() {
     type: "success" | "error";
   }>({ show: false, message: "", type: "success" });
 
-  // Fetch addresses when component mounts
+  // Ambil daftar alamat saat komponen dimuat
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login");
@@ -174,7 +174,7 @@ export default function AddressesPage() {
 
     try {
       if (isEditMode && (editingAddress as Address).id) {
-        // Edit existing address
+        // Edit alamat yang ada
         const response = await fetch("/api/profile/addresses", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -192,7 +192,7 @@ export default function AddressesPage() {
         );
         handleShowNotification("Alamat berhasil diperbarui.", "success");
       } else {
-        // Add new address
+        // Tambah alamat baru
         const response = await fetch("/api/profile/addresses", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -224,7 +224,7 @@ export default function AddressesPage() {
 
   return (
     <div className="animate-fadeIn p-4 sm:p-6 lg:p-8 min-h-screen">
-      {/* Elegant Notification */}
+      {/* Notifikasi */}
       {notification.show && (
         <div
           className={`fixed top-4 right-4 z-50 p-3 sm:p-4 rounded-lg shadow-xl text-white transition-all duration-300 ease-in-out transform max-w-xs sm:max-w-sm ${
@@ -334,7 +334,7 @@ export default function AddressesPage() {
         </div>
       )}
 
-      {/* Modal Add/Edit Alamat */}
+      {/* Modal Tambah/Edit Alamat */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 bg-opacity-50 mt-18 sm:mt-10 backdrop-blur-sm flex items-center justify-center z-40 p-4">
           <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-xl shadow-2xl w-full max-w-sm sm:max-w-md lg:max-w-lg max-h-[90vh] overflow-y-auto">

@@ -42,7 +42,7 @@ const AdminMessagesPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(!cachedMessages);
 
-  // Fetch messages dari database
+  // Ambil pesan dari database
   useEffect(() => {
     if (!userId) return;
     const existing = getCache<CsMessage[]>(userId, "admin:messages");
@@ -183,7 +183,7 @@ const AdminMessagesPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        {/* Messages List */}
+        {/* Daftar Pesan */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100">
             <h2 className="text-base font-semibold text-gray-800">
@@ -253,7 +253,7 @@ const AdminMessagesPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Message Detail */}
+        {/* Detail Pesan */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
           {selectedMessage ? (
             <>
@@ -273,7 +273,7 @@ const AdminMessagesPage: React.FC = () => {
               </div>
 
               <div className="p-6 space-y-6 max-h-[calc(100vh-300px)] overflow-y-auto">
-                {/* User Info */}
+                {/* Info Pengguna */}
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="flex items-center space-x-3 mb-2">
                     <User className="w-5 h-5 text-gray-400" />
@@ -296,7 +296,7 @@ const AdminMessagesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Original Message */}
+                {/* Pesan Awal */}
                 <div>
                   <h4 className="font-medium text-gray-900 mb-3">
                     Customer Message:
@@ -308,7 +308,7 @@ const AdminMessagesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Admin Reply */}
+                {/* Balasan Admin */}
                 {selectedMessage.adminReply && (
                   <div>
                     <h4 className="font-medium text-gray-900 mb-3">
@@ -330,7 +330,7 @@ const AdminMessagesPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Reply Section */}
+                {/* Bagian Balasan */}
                 {selectedMessage.status !== "REPLIED" && (
                   <div>
                     <h4 className="font-medium text-gray-900 mb-3">

@@ -14,14 +14,15 @@ export const LocationButton = ({
   return (
     <button
       id="fitur-cari-lokasi"
+      type="button"
       onClick={onLocationFound}
       disabled={isLocating}
-      className="w-full flex py-2 px-6 text-white text-[12px] items-center border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-[12px] transition-colors duration-200 shadow-sm"
+      className="cursor-pointer w-full lg:w-auto h-8 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap text-white text-xs font-medium bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-lg transition-colors duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {isLocating ? (
         <>
           <svg
-            className="w-4 h-4 animate-spin"
+            className="w-4 h-4 animate-spin flex-shrink-0"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -36,9 +37,7 @@ export const LocationButton = ({
           <span>Mencari...</span>
         </>
       ) : (
-        <>
-          <span>LOKASI SAYA</span>
-        </>
+        <span>Lokasi Saya</span>
       )}
     </button>
   );

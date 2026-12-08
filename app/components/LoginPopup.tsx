@@ -31,18 +31,18 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose }) => {
     process.env.NEXT_PUBLIC_EMAIL_PROVIDER_ENABLED
   );
 
-  // Loading states
+  // State loading
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [isLoadingCredentials, setIsLoadingCredentials] = useState(false);
   const [isLoadingEmail, setIsLoadingEmail] = useState(false);
 
-  // Form states
+  // State form
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailForLink, setEmailForLink] = useState("");
 
-  // Error states
+  // State error
   const [credentialsError, setCredentialsError] = useState("");
   const [emailError, setEmailError] = useState("");
 
@@ -164,7 +164,7 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen) {
-      // Reset all states when popup closes
+      // Reset semua state saat popup ditutup
       setLoginMethod("oauth");
       setEmail("");
       setPassword("");

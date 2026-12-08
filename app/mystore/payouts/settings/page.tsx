@@ -157,7 +157,7 @@ export default function PayoutSettingsPage() {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 space-y-6">
-      {/* Notification */}
+      {/* Notifikasi */}
       {notification.show && (
         <div
           className={`fixed top-20 right-2 sm:right-5 z-50 p-3 sm:p-4 rounded-lg shadow-xl text-white transition-all duration-300 ease-in-out transform max-w-xs sm:max-w-sm ${
@@ -210,7 +210,7 @@ export default function PayoutSettingsPage() {
         </button>
       </div>
 
-      {/* Bank Account Settings */}
+      {/* Pengaturan Rekening Bank */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
           <h3 className="text-base sm:text-lg font-medium text-gray-900 flex items-center">
@@ -278,7 +278,7 @@ export default function PayoutSettingsPage() {
         </div>
       </div>
 
-      {/* Payout Settings */}
+      {/* Pengaturan Pencairan */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
           <h3 className="text-base sm:text-lg font-medium text-gray-900 flex items-center">
@@ -351,7 +351,7 @@ export default function PayoutSettingsPage() {
         </div>
       </div>
 
-      {/* Tax Settings */}
+      {/* Pengaturan Pajak */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
           <h3 className="text-base sm:text-lg font-medium text-gray-900 flex items-center">

@@ -92,7 +92,7 @@ export default function ArticleEditorForm({
     initialData?.image || null
   );
 
-  // Default author name from session on create mode if still empty
+  // Nama penulis default dari session saat mode buat jika masih kosong
   useEffect(() => {
     if (mode === "create" && session?.user?.name) {
       setForm((prev) =>
@@ -101,7 +101,7 @@ export default function ArticleEditorForm({
     }
   }, [mode, session?.user?.name]);
 
-  // Auto-resize ringkasan textarea to fit text
+  // Sesuaikan tinggi textarea ringkasan secara otomatis
   useEffect(() => {
     const el = excerptRef.current;
     if (!el) return;
@@ -307,7 +307,7 @@ export default function ArticleEditorForm({
             />
           </div>
 
-          {/* Ringkasan Auto-Resize + Word Limit */}
+          {/* Ringkasan Otomatis & Batas Kata */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label

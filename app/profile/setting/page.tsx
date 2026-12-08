@@ -268,7 +268,7 @@ export default function ProfileSettingPage() {
         </p>
       </div>
 
-      {/* Avatar Section */}
+      {/* Bagian Avatar */}
       <div className="flex items-center gap-4 p-3.5 rounded-lg bg-gray-50 border border-gray-100">
         <div className="relative flex-shrink-0">
           <Image
@@ -299,7 +299,7 @@ export default function ProfileSettingPage() {
         </div>
       </div>
 
-      {/* Form Section */}
+      {/* Bagian Form */}
       <form onSubmit={handleSubmitProfileInfo} className="space-y-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
@@ -418,7 +418,7 @@ export default function ProfileSettingPage() {
         </Link>
       </div>
 
-      {/* Avatar Modal */}
+      {/* Modal Avatar */}
       {isAvatarModalOpen && (
         <AvatarPickerModal
           isOpen={isAvatarModalOpen}

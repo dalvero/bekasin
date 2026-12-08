@@ -240,23 +240,5 @@ export interface ProductListItemDataForSeller {
   views?: number;
 }
 
-export interface Partner {
-  id: string;
-  businessName: string;
-  description: string;
-  location: string;
-  latitude: number;
-  longitude: number;
-  phoneNumber: string;
-  email: string;
-  address: string;
-  website?: string | null;
-  instagram?: string | null;
-  facebook?: string | null;
-  image?: string | null;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  userId: string;
-  createdAt: Date;
-  updatedAt: Date;
-  reviewedAt?: Date | null;
-}
+export * from "./partner";
+export * from "./product";

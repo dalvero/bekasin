@@ -67,7 +67,7 @@ const ProductImageGallery = ({
   return (
     <>
       <div className={`w-full space-y-3 sm:space-y-4 ${className}`}>
-        {/* Main Image - Optimized for maximum display */}
+        {/* Gambar Utama - Dioptimalkan untuk tampilan maksimal */}
         <div className="relative w-full ">
           <div className="aspect-square  w-full bg-gray-50 rounded-lg sm:rounded-xl overflow-hidden shadow-sm">
             <Image
@@ -82,7 +82,7 @@ const ProductImageGallery = ({
           </div>
         </div>
 
-        {/* Thumbnails - Compact and responsive */}
+        {/* Thumbnail - Ringkas dan responsif */}
         {images.length > 1 && (
           <div className="flex p-2 gap-2 sm:gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {images.map((img, index) => (
@@ -130,14 +130,14 @@ const ProductImageGallery = ({
         )}
       </div>
 
-      {/* Popup Modal */}
+      {/* Modal Popup */}
       {isPopupOpen && (
         <div
           className="fixed inset-0 bg-black/40 bg-opacity-80 flex items-center justify-center z-50 p-4"
           onClick={handleBackdropClick}
         >
           <div className="relative max-w-4xl max-h-full w-full h-full flex items-center justify-center">
-            {/* Close Button */}
+            {/* Tombol Tutup */}
             <button
               onClick={closePopup}
               className="absolute top-4 right-4 z-10 w-8 h-8 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full flex items-center justify-center text-black transition-colors"
@@ -157,7 +157,7 @@ const ProductImageGallery = ({
               </svg>
             </button>
 
-            {/* Previous Button */}
+            {/* Tombol Sebelumnya */}
             {images.length > 1 && (
               <button
                 onClick={prevImage}
@@ -179,7 +179,7 @@ const ProductImageGallery = ({
               </button>
             )}
 
-            {/* Image */}
+            {/* Gambar */}
             <div className="relative w-full h-full max-w-3xl max-h-[80vh]">
               <Image
                 src={images[popupImageIndex].url}
@@ -190,7 +190,7 @@ const ProductImageGallery = ({
               />
             </div>
 
-            {/* Next Button */}
+            {/* Tombol Berikutnya */}
             {images.length > 1 && (
               <button
                 onClick={nextImage}

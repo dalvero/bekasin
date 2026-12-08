@@ -77,3 +77,14 @@ export const CustomToast: React.FC<CustomToastProps> = ({
     </div>
   );
 };
+
+export function showToast(
+  message: string,
+  type: "success" | "error" | "loading" = "success",
+  duration = 2000
+) {
+  return toast.custom(
+    (t) => <CustomToast t={t} message={message} type={type} />,
+    { duration, position: "top-right" }
+  );
+}

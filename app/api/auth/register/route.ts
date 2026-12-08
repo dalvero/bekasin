@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
           where: { id: existingUser.id },
           data: {
             password: hashedPassword,
-            emailVerified: new Date(), // Ensure email is verified
+            emailVerified: new Date(), // Pastikan email terverifikasi
           },
         });
 

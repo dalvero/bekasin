@@ -1,5 +1,5 @@
-import Footer from "@/app/components/footer/page";
-import Navbar from "@/app/components/navbar/page";
+import Footer from "@/app/components/footer/Footer";
+import Navbar from "@/app/components/navbar/Navbar";
 import ChatbotWrapper from "@/app/components/ChatbotWrapper";
 import { CustomToast } from "@/app/components/CustomToast";
 import "./globals.css";

@@ -488,14 +488,14 @@ const ProductDetailTabs = ({
               </p>
             )}
 
-            {/* Error Display */}
+            {/* Tampilan Error */}
             {locationError && (
               <div className="bg-red-50 border border-red-200 p-3 rounded-md mb-4">
                 <p className="text-sm text-red-800">❌ {locationError}</p>
               </div>
             )}
 
-            {/* Map Container with Location Button */}
+            {/* Kontainer Peta dengan Tombol Lokasi */}
             <div className="relative h-64 sm:h-80 lg:h-96 w-full rounded-lg overflow-hidden border border-gray-200">
               {storeLatitude && storeLongitude && (
                 <SingleLocationMap
@@ -508,7 +508,7 @@ const ProductDetailTabs = ({
                 />
               )}
 
-              {/* Floating Location Button */}
+              {/* Tombol Lokasi Mengambang */}
               <button
                 onClick={handleGetUserLocation}
                 disabled={isGettingLocation}
@@ -526,7 +526,7 @@ const ProductDetailTabs = ({
               </button>
             </div>
 
-            {/* Map Disclaimer */}
+            {/* Disclaimer Peta */}
             <div className="text-xs sm:text-sm text-gray-500 mt-2 sm:mt-3 bg-yellow-50 border border-yellow-200 p-2 sm:p-3 rounded-md">
               <p className="mb-1">
                 ⚠️ <strong>Penting:</strong>

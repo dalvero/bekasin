@@ -16,11 +16,9 @@ import {
   FiX,
 } from "react-icons/fi";
 
-interface Partner {
-  id: string;
-  businessName: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-}
+import type { Partner as FullPartner } from "@/types/partner";
+
+type Partner = Pick<FullPartner, "id" | "businessName" | "status">;
 
 export default function MitraDashboardLayout({
   children,

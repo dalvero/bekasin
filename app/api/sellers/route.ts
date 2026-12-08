@@ -31,12 +31,12 @@ export async function GET() {
       },
     });
 
-    // Transform data to match our Seller interface
+    // Ubah data agar sesuai interface Seller
     const transformedSellers = stores.map((store) => ({
       id: store.id,
       name: store.storeName,
       location: [store.latitude!, store.longitude!] as [number, number],
-      category: "Store", // Since we don't have category in StoreProfile
+      category: "Store", // StoreProfile tidak memiliki field category
       description: store.description || "",
       ownerName: store.user.name || "",
       ownerImage: store.user.image || "",

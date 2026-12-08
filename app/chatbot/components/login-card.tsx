@@ -15,7 +15,7 @@ const LoginCard: React.FC<LoginCardProps> = ({ onLogin, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Auto login if session exists
+  // Login otomatis jika session ada
   useEffect(() => {
     if (session?.user) {
       onLogin({

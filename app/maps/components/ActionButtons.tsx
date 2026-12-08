@@ -21,56 +21,55 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   onStartTour,
 }) => {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:flex lg:flex-row gap-2">
+    <div className="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-row gap-1.5">
       <button
         id="tombol-tampilkan-toko"
+        type="button"
         onClick={onToggleStore}
         disabled={loadingStores}
-        className="px-5 py-2 border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-[12px] shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-[12px] font-semibold relative z-[1]"
-        style={{ position: "relative" }}
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
-        <span className="font-medium hidden sm:inline">
+        <span>
           {loadingStores
             ? "Memuat..."
             : showStores
-              ? "SEMBUNYIKAN"
-              : "TAMPILKAN"}
+              ? "Sembunyikan Toko"
+              : "Tampilkan Toko"}
         </span>
-        <span>TOKO</span>
       </button>
 
       <button
         id="tombol-tampilkan-mitra"
+        type="button"
         onClick={onTogglePartner}
         disabled={loadingPartners}
-        className="px-5 py-2 border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-[12px] shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-600 text-[12px] font-semibold relative z-[1]"
-        style={{ position: "relative" }}
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
-        <span className="font-medium hidden sm:inline">
+        <span>
           {loadingPartners
             ? "Memuat..."
             : showPartners
-              ? "SEMBUNYIKAN"
-              : "TAMPILKAN"}
+              ? "Sembunyikan Mitra"
+              : "Tampilkan Mitra"}
         </span>
-        <span>MITRA</span>
       </button>
 
       <button
         id="tombol-mulai-tur"
+        type="button"
         onClick={onStartTour}
-        className="px-6 py-2 border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-[12px] shadow-md flex items-center justify-center gap-2 hover:bg-red-600 transition-all duration-200 relative z-[1]"
-        style={{ position: "relative" }}
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
-        <FiPlay className="w-5 h-5 fill-white" />
-        <span className="font-medium text-[12px] hidden sm:inline">TUR</span>
+        <FiPlay className="w-3.5 h-3.5 fill-white flex-shrink-0" />
+        <span>Tur</span>
       </button>
 
       <button
+        type="button"
         disabled
-        className="px-5 py-2 border-2 border-[#097593] bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-[12px] shadow-md flex items-center justify-center gap-2 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-[12px]"
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] text-white rounded-lg shadow-sm flex items-center justify-center whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium"
       >
-        <span className="font-medium">KOLABORASI</span>
+        <span>Kolaborasi</span>
       </button>
     </div>
   );

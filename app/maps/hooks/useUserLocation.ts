@@ -34,9 +34,9 @@ export const useUserLocation = (mapRef: React.RefObject<L.Map | null>) => {
           setUserLocation(location);
           setIsLocating(false);
 
-          // Add marker to map
+          // Tambah marker ke peta
           if (mapRef.current) {
-            // Remove existing marker
+            // Hapus marker yang ada
             if (userMarker) {
               mapRef.current.removeLayer(userMarker);
             }
@@ -89,7 +89,7 @@ export const useUserLocation = (mapRef: React.RefObject<L.Map | null>) => {
         {
           enableHighAccuracy: true,
           timeout: 10000,
-          maximumAge: 300000, // 5 minutes
+          maximumAge: 300000, // 5 menit
         }
       );
     });

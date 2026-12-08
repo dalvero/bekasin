@@ -32,6 +32,7 @@ interface SingleLocationMapProps {
   markerIconSize?: PointExpression;
   markerIconAnchor?: PointExpression;
   markerPopupAnchor?: PointExpression;
+  showControls?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -47,6 +48,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
   markerIconSize = [32, 32],
   markerIconAnchor = [16, 32],
   markerPopupAnchor = [0, -28],
+  showControls = true,
   className = "h-80 w-full rounded-lg shadow-md",
   style,
 }) => {
@@ -60,36 +62,32 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
   >(null);
   const isInitializedRef = useRef(false);
 
-  // Load Leaflet module
+  // Muat modul Leaflet
   useEffect(() => {
     if (typeof window === "undefined" || leafletModule) return;
+    let isMounted = true;
 
     const loadLeaflet = async () => {
       try {
-        const L = await import("leaflet");
+        const mod = await import("leaflet");
+        const L = ((mod as any).map ? mod : (mod as any).default) as typeof import("leaflet");
 
-        // Fix default marker icons issue
-        delete (L.Icon.Default.prototype as any)._getIconUrl;
-        L.Icon.Default.mergeOptions({
-          iconRetinaUrl:
-            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
-          iconUrl:
-            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-          shadowUrl:
-            "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
-        });
-
-        setLeafletModule(L);
-        window.L = L;
+        if (isMounted && L) {
+          setLeafletModule(L);
+          window.L = L;
+        }
       } catch (err) {
         console.error("Failed to load Leaflet:", err);
       }
     };
 
     loadLeaflet();
+    return () => {
+      isMounted = false;
+    };
   }, [leafletModule]);
 
-  // Memoize map callback to prevent re-renders
+  // Memoize callback peta untuk cegah re-render
   const handleMapCallback = useCallback((map: LeafletMap) => {
     if (typeof window !== "undefined") {
       window.currentMapRef = map;
@@ -99,7 +97,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
     }
   }, []);
 
-  // Initialize map
+  // Inisialisasi peta
   useEffect(() => {
     if (
       !leafletModule ||
@@ -117,7 +115,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
     try {
       const L = leafletModule;
 
-      // Create custom icon if provided
+      // Buat ikon kustom jika tersedia
       let customIcon: LeafletIcon | undefined = undefined;
       if (markerIconUrl) {
         customIcon = L.icon({
@@ -128,15 +126,16 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
         });
       }
 
-      // Initialize map
+      // Inisialisasi peta
       const map = L.map(mapContainerRef.current, {
         center: [centerLat, centerLng],
         zoom: zoom,
-        zoomControl: true,
+        zoomControl: showControls,
+        attributionControl: showControls,
         scrollWheelZoom: true,
       });
 
-      // Add tile layer
+      // Tambah tile layer
       const tileLayer = L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
@@ -147,7 +146,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
       );
       tileLayer.addTo(map);
 
-      // Add marker
+      // Tambah marker
       const markerOptions = customIcon ? { icon: customIcon } : {};
       const marker = L.marker([markerLat, markerLng], markerOptions);
       marker.addTo(map);
@@ -156,12 +155,12 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
         marker.bindPopup(popupText).openPopup();
       }
 
-      // Store references
+      // Simpan referensi
       mapRef.current = map;
       markerRef.current = marker;
       tileLayerRef.current = tileLayer;
 
-      // Setup resize observer
+      // Siapkan resize observer
       const resizeObserver = new ResizeObserver(() => {
         if (mapRef.current) {
           mapRef.current.invalidateSize();
@@ -175,29 +174,29 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
       setIsMapReady(true);
       handleMapCallback(map);
 
-      // Cleanup function
+      // Fungsi cleanup
       return () => {
         resizeObserver.disconnect();
 
-        // Clean up marker
+        // Bersihkan marker
         if (markerRef.current) {
           markerRef.current.remove();
           markerRef.current = null;
         }
 
-        // Clean up tile layer
+        // Bersihkan tile layer
         if (tileLayerRef.current) {
           tileLayerRef.current.remove();
           tileLayerRef.current = null;
         }
 
-        // Clean up map
+        // Bersihkan peta
         if (mapRef.current) {
           mapRef.current.remove();
           mapRef.current = null;
         }
 
-        // Clear global reference
+        // Hapus referensi global
         if (typeof window !== "undefined" && window.currentMapRef === map) {
           window.currentMapRef = undefined;
         }
@@ -223,7 +222,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
     handleMapCallback,
   ]);
 
-  // Update marker position and popup when props change
+  // Perbarui posisi marker dan popup saat props berubah
   useEffect(() => {
     if (
       !isMapReady ||
@@ -239,10 +238,10 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
     const L = leafletModule;
     const newLatLng = L.latLng(markerLat, markerLng);
 
-    // Update marker position
+    // Perbarui posisi marker
     markerRef.current.setLatLng(newLatLng);
 
-    // Update icon if changed
+    // Perbarui ikon jika berubah
     if (markerIconUrl) {
       const newIcon = L.icon({
         iconUrl: markerIconUrl,
@@ -253,7 +252,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
       markerRef.current.setIcon(newIcon);
     }
 
-    // Update popup
+    // Perbarui popup
     if (popupText) {
       markerRef.current.setPopupContent(popupText);
       if (!markerRef.current.isPopupOpen()) {
@@ -261,7 +260,7 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
       }
     }
 
-    // Update global reference
+    // Perbarui referensi global
     handleMapCallback(mapRef.current);
   }, [
     markerLat,
@@ -278,16 +277,16 @@ const SingleLocationMap: React.FC<SingleLocationMapProps> = ({
 
   return (
     <div
-      ref={mapContainerRef}
-      className={className}
+      className={`relative overflow-hidden ${className}`}
       style={style}
       key={`map-${centerLat}-${centerLng}-${markerLat}-${markerLng}`}
     >
+      <div ref={mapContainerRef} className="w-full h-full z-10" />
       {!isMapReady && (
-        <div className="flex items-center justify-center h-full bg-gray-200 text-gray-500 rounded-lg">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-100 text-gray-500">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-            <p>Memuat peta...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mx-auto mb-2" />
+            <p className="text-sm">Memuat peta...</p>
           </div>
         </div>
       )}

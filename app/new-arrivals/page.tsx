@@ -79,7 +79,7 @@ export default function NewArrivalsPage() {
   const handleWishlistClick = (e: React.MouseEvent, productId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    // Add wishlist functionality here
+    // Tambahkan fungsi wishlist di sini
     console.log("Added to wishlist:", productId);
   };
 
@@ -97,7 +97,7 @@ export default function NewArrivalsPage() {
           </p>
         </header>
 
-        {/* Filter Bar */}
+        {/* Bar Filter */}
         <div className="flex justify-end items-center mb-6">
           <div className="flex items-center space-x-2 text-sm">
             <FiFilter className="text-gray-500" />
@@ -182,7 +182,7 @@ export default function NewArrivalsPage() {
                       className="object-cover group-hover:scale-105 transition-transform duration-500"
                     />
 
-                    {/* Condition badge */}
+                    {/* Badge kondisi */}
                     <span
                       className={`absolute top-2 left-2 text-xs px-2 py-1 rounded-full font-medium ${
                         product.condition === "new"
@@ -199,7 +199,7 @@ export default function NewArrivalsPage() {
                           : "Bekas"}
                     </span>
 
-                    {/* Wishlist button */}
+                    {/* Tombol wishlist */}
                     <button
                       className="absolute top-2 right-2 bg-white bg-opacity-80 hover:bg-opacity-100 p-2 rounded-full text-gray-600 hover:text-red-500 transition-colors"
                       onClick={(e) => handleWishlistClick(e, product.id)}

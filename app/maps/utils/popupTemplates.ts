@@ -71,7 +71,7 @@ export const createPopupContent = {
     `;
   },
 
-  // NEW: Template for product search results
+  // Baru: template hasil pencarian produk
   productStore: (store: Store, product: Product) => {
     const storeLogoUrl = store.logoUrl || "/images/placeholder-product.svg";
     const storeLink = store.userId ? `/store/${store.userId}` : "#";
@@ -95,7 +95,7 @@ export const createPopupContent = {
           </div>
         </div>
         <div class="p-4">
-          <!-- Product Info -->
+          <!-- Info produk -->
           <div class="mb-3 p-2 bg-orange-50 rounded-md border border-orange-200">
             <div class="flex items-center space-x-2">
               <img src="${productImage}" alt="${product.name}" class="w-8 h-8 rounded object-cover bg-gray-200" />
@@ -106,7 +106,7 @@ export const createPopupContent = {
             </div>
           </div>
           
-          <!-- Store Info -->
+          <!-- Info toko -->
           <div class="flex items-center mb-3">
             <img src="${storeLogoUrl}" alt="Logo ${store.storeName}" class="w-12 h-12 rounded-full border-2 border-white object-cover mr-3 shadow-sm bg-gray-200" />
             <div>
@@ -278,7 +278,7 @@ export const createPopupContent = {
     const facilityName = props.nama || "Tidak ada nama";
     const facilityAddress = `${props.desa ? `Desa ${props.desa}` : ""}${props.desa && props.kecamatan ? ", " : ""}${props.kecamatan ? `Kecamatan ${props.kecamatan}` : ""}`;
 
-    // Parse coordinates if available
+    // Parse koordinat jika tersedia
     let latitude: number | null = null;
     let longitude: number | null = null;
 

@@ -1,8 +1,8 @@
 import ClientLeafletMap from "./client-maps";
 import ArticleSection from "./components/article/ArticleSection";
-import Products from "./components/products/page";
+import Products from "./components/products/ProductGrid";
 import SearchBar from "./components/searchbar/SearchBar";
-import Banner from "./components/banner/page";
+import Banner from "./components/banner/Banner";
 import prisma from "@/lib/prisma";
 import { Suspense } from "react";
 import Image from "next/image";
@@ -71,7 +71,7 @@ export default async function Home() {
       </div>
       {/* Container utama */}
       <div className="mt-4">
-        {/* Header Section - di atas */}
+        {/* Bagian Header - di atas */}
         <div className="w-full mb-2 flex justify-center items-center px-2 md:px-0">
           <div className="w-full max-w-6xl h-auto md:h-50 flex flex-col md:flex-row items-center rounded-lg py-6 md:py-0 md:px-8">
             <div className="flex-1 md:ml-12 space-y-3 md:space-y-1 text-center md:text-left order-2 md:order-1">
@@ -118,7 +118,7 @@ export default async function Home() {
           </div>
         </div>
 
-        {/* Article Section - di bawah */}
+        {/* Bagian Artikel - di bawah */}
         <div className="w-full flex justify-center">
           <ArticleSection articles={articlesData} title={""} />
         </div>

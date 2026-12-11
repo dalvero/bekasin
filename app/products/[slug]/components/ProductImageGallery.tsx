@@ -25,6 +25,15 @@ const ProductImageGallery = ({
 }: ProductImageGalleryProps) => {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [popupImageIndex, setPopupImageIndex] = useState(0);
+  const [isZooming, setIsZooming] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomOrigin({ x, y });
+  };
 
   const openPopup = () => {
     const currentIndex = images.findIndex((img) => img.url === selectedImage);
@@ -67,17 +76,26 @@ const ProductImageGallery = ({
   return (
     <>
       <div className={`w-full space-y-3 sm:space-y-4 ${className}`}>
-        {/* Gambar Utama - Dioptimalkan untuk tampilan maksimal */}
-        <div className="relative w-full ">
-          <div className="aspect-square  w-full bg-gray-50 rounded-lg sm:rounded-xl overflow-hidden shadow-sm">
+        {/* Gambar Utama dengan Hover Zoom mengikuti kursor */}
+        <div className="relative w-full">
+          <div
+            onMouseEnter={() => setIsZooming(true)}
+            onMouseLeave={() => setIsZooming(false)}
+            onMouseMove={handleMouseMove}
+            onClick={openPopup}
+            className="relative aspect-square w-full bg-gray-50 rounded-lg sm:rounded-xl overflow-hidden shadow-sm cursor-zoom-in"
+          >
             <Image
               src={selectedImage}
               alt={productName}
               fill
-              className="object-cover rounded-lg hover:scale-101 transition-transform duration-300 cursor-pointer"
+              className="object-cover transition-transform duration-150 ease-out will-change-transform"
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                transform: isZooming ? "scale(2)" : "scale(1)",
+              }}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               priority
-              onClick={openPopup}
             />
           </div>
         </div>

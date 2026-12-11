@@ -1,10 +1,11 @@
 import Footer from "@/app/components/footer/Footer";
 import Navbar from "@/app/components/navbar/Navbar";
 import ChatbotWrapper from "@/app/components/ChatbotWrapper";
-import { CustomToast } from "@/app/components/CustomToast";
+import { NavigationProgress } from "@/app/components/NavigationProgress";
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import { AuthProvider } from "./providers";
+import { Suspense } from "react";
 import { Toaster } from "react-hot-toast";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
@@ -53,6 +54,9 @@ export default function RootLayout({
         style={{ fontFamily: "mona-sans, sans-serif" }}
       >
         <AuthProvider>
+          <Suspense fallback={null}>
+            <NavigationProgress />
+          </Suspense>
           <Navbar />
           <div className="flex items-center justify-center bg-white">
             {children}

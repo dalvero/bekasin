@@ -18,6 +18,7 @@ import {
 } from "react-icons/fi";
 import Image from "next/image";
 import Link from "next/link";
+import { showToast } from "@/app/components/CustomToast";
 import type {
   StoreProfileData,
   StoreSettingsFormData,
@@ -375,14 +376,16 @@ export default function StoreSettingsPage() {
       const file = event.target.files[0];
       if (file.size > (type === "banner" ? 5 * 1024 * 1024 : 2 * 1024 * 1024)) {
         // Banner 5MB, Logo 2MB
-        alert(
-          `Ukuran file ${type} maksimal ${type === "banner" ? "5MB" : "2MB"}.`
+        showToast(
+          `Ukuran file ${type} maksimal ${type === "banner" ? "5MB" : "2MB"}.`,
+          "error",
+          3000
         );
         event.target.value = "";
         return;
       }
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        alert("Format file tidak didukung (hanya JPG, PNG, WEBP).");
+        showToast("Format file tidak didukung (hanya JPG, PNG, WEBP).", "error", 3000);
         event.target.value = "";
         return;
       }
@@ -580,17 +583,17 @@ export default function StoreSettingsPage() {
     bannerFileToUpload?.tempPreviewUrl || currentBannerUrl; // Biarkan null jika tidak ada
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+    <div className="w-full">
+      <div className="w-full">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
           {/* Header */}
           <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-teal-700">
             <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold text-white">Pengaturan Toko</h1>
-              {formData.slug && (
+              <h1 className="text-lg sm:text-xl font-bold text-white">Pengaturan Toko</h1>
+              {session?.user?.id && (
                 <Link
-                  href={`/user/${formData.slug}`}
-                  className="inline-flex items-center px-4 py-2 bg-white bg-opacity-20 rounded-md text-white hover:bg-opacity-30 transition-all"
+                  href={`/store/${session.user.id}`}
+                  className="inline-flex items-center px-3.5 py-1.5 text-sm font-medium bg-white/20 hover:bg-white/30 rounded-lg text-white transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -642,10 +645,10 @@ export default function StoreSettingsPage() {
                       required
                       minLength={3}
                       maxLength={50}
-                      className={`block w-full rounded-md shadow-sm ${
+                      className={`block w-full px-3 py-2 text-sm bg-white border rounded-lg shadow-xs ${
                         validationErrors.storeName
-                          ? "border-red-300 focus:ring-red-500 focus:border-red-500"
-                          : "border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                          ? "border-red-300 focus:outline-none focus:border-red-500"
+                          : "border-gray-300 focus:outline-none focus:border-teal-600"
                       }`}
                     />
                     {validationErrors.storeName && (
@@ -662,8 +665,8 @@ export default function StoreSettingsPage() {
                     >
                       Slug Toko <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex rounded-md shadow-sm">
-                      <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">
+                    <div className="flex rounded-lg shadow-xs">
+                      <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-100 text-gray-500 text-sm">
                         bekasin.com/toko/
                       </span>
                       <input
@@ -676,10 +679,10 @@ export default function StoreSettingsPage() {
                         minLength={3}
                         maxLength={60}
                         pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                        className={`flex-1 block w-full rounded-none rounded-r-md sm:text-sm ${
+                        className={`flex-1 block w-full px-3 py-2 text-sm bg-white border rounded-none rounded-r-lg ${
                           validationErrors.slug
-                            ? "border-red-300 focus:ring-red-500 focus:border-red-500"
-                            : "border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                            ? "border-red-300 focus:outline-none focus:border-red-500"
+                            : "border-gray-300 focus:outline-none focus:border-teal-600"
                         }`}
                       />
                     </div>
@@ -705,10 +708,10 @@ export default function StoreSettingsPage() {
                     onChange={handleChange}
                     rows={4}
                     maxLength={1000}
-                    className={`block w-full rounded-md shadow-sm ${
+                    className={`block w-full px-3 py-2 text-sm bg-white border rounded-lg shadow-xs ${
                       validationErrors.description
-                        ? "border-red-300 focus:ring-red-500 focus:border-red-500"
-                        : "border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                        ? "border-red-300 focus:outline-none focus:border-red-500"
+                        : "border-gray-300 focus:outline-none focus:border-teal-600"
                     }`}
                     placeholder="Ceritakan tentang tokomu, produk yang dijual, keunggulan, dll."
                   />
@@ -747,7 +750,7 @@ export default function StoreSettingsPage() {
                     <div className="space-y-2 text-center md:text-left">
                       <label
                         htmlFor="logoUrl-upload"
-                        className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 cursor-pointer"
+                        className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none cursor-pointer"
                       >
                         {logoFileToUpload?.file ? "Ganti Logo" : "Pilih Logo"}
                         <input
@@ -808,7 +811,7 @@ export default function StoreSettingsPage() {
                     <div className="flex items-center space-x-4 flex-wrap gap-y-2">
                       <label
                         htmlFor="bannerUrl-upload"
-                        className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 cursor-pointer"
+                        className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none cursor-pointer"
                       >
                         {bannerFileToUpload?.file
                           ? "Ganti Banner"
@@ -864,7 +867,7 @@ export default function StoreSettingsPage() {
                         name="location"
                         value={formData.location}
                         onChange={handleChange}
-                        className="block w-full rounded-md shadow-sm border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                        className="block w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg shadow-xs focus:outline-none focus:border-teal-600"
                         placeholder="Contoh: Jakarta Selatan, DKI Jakarta"
                       />
                       {/* DIUBAH: flex-wrap agar tombol bisa ke bawah jika tidak muat */}
@@ -872,7 +875,7 @@ export default function StoreSettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowMap(true)}
-                          className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+                          className="cursor-pointer inline-flex items-center px-3 py-2 border border-gray-300 shadow-xs text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none"
                         >
                           <FiMap className="mr-2 h-4 w-4" />
                           Pilih di Peta
@@ -881,7 +884,7 @@ export default function StoreSettingsPage() {
                           type="button"
                           onClick={getCurrentLocation}
                           disabled={isLoadingLocation}
-                          className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 disabled:opacity-50"
+                          className="cursor-pointer inline-flex items-center px-3 py-2 border border-gray-300 shadow-xs text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50"
                         >
                           {isLoadingLocation ? (
                             <FiLoader className="animate-spin mr-2 h-4 w-4" />
@@ -915,7 +918,7 @@ export default function StoreSettingsPage() {
                         name="contactPhone"
                         value={formData.contactPhone}
                         onChange={handleChange}
-                        className="block w-full rounded-md shadow-sm border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                        className="block w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg shadow-xs focus:outline-none focus:border-teal-600"
                         placeholder="0812xxxxxxxx"
                       />
                     </div>
@@ -934,7 +937,7 @@ export default function StoreSettingsPage() {
                         name="contactEmail"
                         value={formData.contactEmail}
                         onChange={handleChange}
-                        className="block w-full rounded-md shadow-sm border-gray-300 focus:ring-teal-500 focus:border-teal-500"
+                        className="block w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg shadow-xs focus:outline-none focus:border-teal-600"
                         placeholder="toko@email.com"
                       />
                     </div>
@@ -952,7 +955,7 @@ export default function StoreSettingsPage() {
                     logoFileToUpload?.isUploading ||
                     bannerFileToUpload?.isUploading
                   }
-                  className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 disabled:opacity-50 disabled:cursor-not-allowed w-full md:w-auto justify-center"
+                  className="cursor-pointer inline-flex items-center px-6 py-2.5 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed w-full md:w-auto justify-center"
                 >
                   {isSubmitting ? (
                     <>
@@ -999,7 +1002,7 @@ export default function StoreSettingsPage() {
               <button
                 type="button"
                 onClick={() => setShowMap(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none"
               >
                 Batal
               </button>
@@ -1015,7 +1018,7 @@ export default function StoreSettingsPage() {
                   }
                   setShowMap(false);
                 }}
-                className="px-4 py-2 text-sm font-medium text-white bg-teal-600 border border-transparent rounded-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+                className="px-4 py-2 text-sm font-medium text-white bg-teal-600 border border-transparent rounded-md hover:bg-teal-700 focus:outline-none"
                 disabled={!markerPosition}
               >
                 Pilih Lokasi Ini

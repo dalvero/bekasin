@@ -1,4 +1,3 @@
-// app/admin/banner/[id]/not-found.tsx
 import Link from "next/link";
 import { FiAlertCircle } from "react-icons/fi";
 

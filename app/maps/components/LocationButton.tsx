@@ -17,7 +17,7 @@ export const LocationButton = ({
       type="button"
       onClick={onLocationFound}
       disabled={isLocating}
-      className="cursor-pointer w-full lg:w-auto h-8 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap text-white text-xs font-medium bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-lg transition-colors duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      className="cursor-pointer w-full lg:w-auto h-8 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap text-white text-xs font-medium bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light rounded-lg transition-colors duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {isLocating ? (
         <>

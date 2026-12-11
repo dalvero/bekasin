@@ -18,7 +18,7 @@ export const LayerControl: React.FC<LayerControlProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="cursor-pointer w-full lg:w-auto h-8 px-3 text-white bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] rounded-lg shadow-sm flex items-center justify-between gap-2 whitespace-nowrap transition-colors duration-200"
+        className="cursor-pointer w-full lg:w-auto h-8 px-3 text-white bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light rounded-lg shadow-sm flex items-center justify-between gap-2 whitespace-nowrap transition-colors duration-200"
       >
         <span className="font-medium text-xs">Informasi Peta</span>
         <svg

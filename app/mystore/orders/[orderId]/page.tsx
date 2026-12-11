@@ -170,7 +170,7 @@ export default function OrderDetailPage() {
             <select
               value={selectedStatusForUpdate}
               onChange={(e) => setSelectedStatusForUpdate(e.target.value)}
-              className="px-3 py-1 text-sm border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1 text-sm border rounded-md focus:outline-none"
             >
               {sellerAllowedStatusUpdateOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -181,7 +181,7 @@ export default function OrderDetailPage() {
             <button
               onClick={handleUpdateStatus}
               disabled={isUpdating || selectedStatusForUpdate === order.status}
-              className={`flex items-center px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`flex items-center px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
                 isUpdating ? "cursor-wait" : ""
               }`}
             >

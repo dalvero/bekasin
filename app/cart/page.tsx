@@ -1,4 +1,3 @@
-// app/cart/page.tsx
 "use client";
 
 import { ChangeEvent } from "react";

@@ -111,7 +111,7 @@ export default function PayoutsPage() {
     <div className="space-y-6 px-2 sm:px-2 lg:px-3">
       {/* Header dengan Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900">
           Pendapatan
         </h1>
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">

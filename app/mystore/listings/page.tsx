@@ -15,6 +15,8 @@ import {
   FiFilter,
 } from "react-icons/fi";
 import type { ProductListItemDataForSeller } from "@/types";
+import { showToast } from "@/app/components/CustomToast";
+import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 
 const SkeletonRow = () => (
   <tr className="animate-pulse">
@@ -52,6 +54,9 @@ export default function MyListingsPage() {
   const [filterStatus, setFilterStatus] = useState<
     "all" | "published" | "draft" | "sold"
   >("all");
+  const [deleteTarget, setDeleteTarget] =
+    useState<ProductListItemDataForSeller | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -159,53 +164,56 @@ export default function MyListingsPage() {
             : p
         )
       );
-      alert("Status publikasi berhasil diubah!");
+      showToast("Status publikasi berhasil diubah!", "success");
     } catch (err: unknown) {
       const error = err as Error;
-      setError(error.message || "Gagal mengubah status publikasi.");
-      alert(`Error: ${error.message || "Gagal mengubah status publikasi."}`);
+      const msg = error.message || "Gagal mengubah status publikasi.";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDeleteProduct = async (productId: string) => {
-    if (
-      window.confirm(
-        "Apakah Anda yakin ingin menghapus produk ini secara permanen?"
-      )
-    ) {
-      setIsLoading(true);
-      try {
-        const res = await fetch(`/api/mystore/listings/${productId}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) {
-          const errorData = await res.json();
-          throw new Error(errorData.error || "Gagal menghapus produk.");
-        }
-        setProducts((prev) => prev.filter((p) => p.id !== productId));
-        alert("Produk berhasil dihapus!");
-        if (products.length === 1 && currentPage > 1) {
-          setCurrentPage((prev) => prev - 1);
-        }
-      } catch (err: unknown) {
-        const error = err as Error;
-        setError(error.message || "Gagal menghapus produk.");
-        alert(`Error: ${error.message || "Gagal menghapus produk."}`);
-      } finally {
-        setIsLoading(false);
+  const handleDeleteProduct = (productId: string) => {
+    const target = products.find((p) => p.id === productId) || null;
+    setDeleteTarget(target);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/mystore/listings/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Gagal menghapus produk.");
       }
+      setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      showToast("Produk berhasil dihapus!", "success");
+      if (products.length === 1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      }
+    } catch (err: unknown) {
+      const error = err as Error;
+      const msg = error.message || "Gagal menghapus produk.";
+      setError(msg);
+      showToast(msg, "error");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Produk Saya</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900">Produk Saya</h1>
         <Link
           href="/mystore/listings/new"
-          className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+          className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none"
         >
           <FiPlus className="-ml-1 mr-2 h-5 w-5" /> Tambah Produk Baru
         </Link>
@@ -221,7 +229,7 @@ export default function MyListingsPage() {
             placeholder="Cari produk (nama)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-teal-500 focus:border-teal-500 sm:text-sm"
+            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:outline-none focus:border-teal-600 sm:text-sm"
           />
         </div>
         <div className="relative flex-shrink-0 w-full md:w-48">
@@ -233,7 +241,7 @@ export default function MyListingsPage() {
             onChange={(e) =>
               setFilterStatus(e.target.value as typeof filterStatus)
             }
-            className="block w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-teal-500 sm:text-sm appearance-none"
+            className="block w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:border-teal-600 sm:text-sm appearance-none"
           >
             <option value="all">Semua Status</option>
             <option value="published">Dipublish</option>
@@ -287,8 +295,11 @@ export default function MyListingsPage() {
                 >
                   Status
                 </th>
-                <th scope="col" className="relative px-6 py-3">
-                  <span className="sr-only">Aksi</span>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Aksi
                 </th>
               </tr>
             </thead>
@@ -367,52 +378,57 @@ export default function MyListingsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                      <button
-                        onClick={() =>
-                          handleTogglePublish(product.id, product.isPublished)
-                        }
-                        disabled={product.isSold || isLoading}
-                        title={
-                          product.isSold
-                            ? "Sudah terjual"
-                            : product.isPublished
-                              ? "Batalkan Publikasi"
-                              : "Publikasikan"
-                        }
-                        className={`p-1 rounded text-gray-500 hover:text-white transition ${
-                          product.isSold || isLoading
-                            ? "cursor-not-allowed opacity-50"
-                            : product.isPublished
-                              ? "hover:bg-yellow-500"
-                              : "hover:bg-green-500"
-                        }`}
-                      >
-                        {product.isPublished ? (
-                          <FiEyeOff size={16} />
-                        ) : (
-                          <FiEye size={16} />
-                        )}
-                      </button>
-                      <Link
-                        href={`/mystore/listings/${product.id}/edit`}
-                        className={`p-1 rounded text-teal-600 hover:text-white hover:bg-teal-500 transition inline-block ${
-                          isLoading ? "pointer-events-none opacity-50" : ""
-                        }`}
-                        aria-disabled={isLoading}
-                      >
-                        <FiEdit size={16} />
-                      </Link>
-                      <button
-                        onClick={() => handleDeleteProduct(product.id)}
-                        disabled={isLoading}
-                        title="Hapus Produk"
-                        className={`p-1 rounded text-red-600 hover:text-white hover:bg-red-500 transition ${
-                          isLoading ? "cursor-not-allowed opacity-50" : ""
-                        }`}
-                      >
-                        <FiTrash2 size={16} />
-                      </button>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleTogglePublish(product.id, product.isPublished)
+                          }
+                          disabled={product.isSold || isLoading}
+                          title={
+                            product.isSold
+                              ? "Sudah terjual"
+                              : product.isPublished
+                                ? "Batalkan Publikasi"
+                                : "Publikasikan"
+                          }
+                          className={`inline-flex items-center justify-center p-1.5 rounded-lg text-gray-500 hover:text-white transition ${
+                            product.isSold || isLoading
+                              ? "cursor-not-allowed opacity-50"
+                              : product.isPublished
+                                ? "cursor-pointer hover:bg-yellow-500"
+                                : "cursor-pointer hover:bg-green-500"
+                          }`}
+                        >
+                          {product.isPublished ? (
+                            <FiEyeOff size={16} />
+                          ) : (
+                            <FiEye size={16} />
+                          )}
+                        </button>
+                        <Link
+                          href={`/mystore/listings/${product.id}/edit`}
+                          title="Edit Produk"
+                          className={`inline-flex items-center justify-center p-1.5 rounded-lg text-teal-600 hover:text-white hover:bg-teal-500 transition ${
+                            isLoading ? "pointer-events-none opacity-50" : "cursor-pointer"
+                          }`}
+                          aria-disabled={isLoading}
+                        >
+                          <FiEdit size={16} />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(product.id)}
+                          disabled={isLoading}
+                          title="Hapus Produk"
+                          className={`inline-flex items-center justify-center p-1.5 rounded-lg text-red-600 hover:text-white hover:bg-red-500 transition ${
+                            isLoading ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                          }`}
+                        >
+                          <FiTrash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -498,6 +514,16 @@ export default function MyListingsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDeleteDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteProduct}
+        title="Hapus Produk"
+        itemType="produk"
+        itemName={deleteTarget?.title}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 }

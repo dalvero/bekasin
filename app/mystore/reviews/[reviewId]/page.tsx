@@ -297,7 +297,7 @@ export default function ReviewDetailPage() {
                         onChange={(e) => setResponseText(e.target.value)}
                         placeholder="Tulis respon Anda untuk ulasan ini..."
                         rows={4}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600"
                         required
                       />
                     </div>

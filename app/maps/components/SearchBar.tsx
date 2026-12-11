@@ -54,7 +54,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSearch }) => {
               }}
               className={`cursor-pointer px-3 text-xs font-medium whitespace-nowrap transition-colors duration-200 first:rounded-l-lg ${
                 searchMode === mode.type
-                  ? "bg-gradient-to-tl from-[#096B68] to-[#129990] text-white shadow-sm"
+                  ? "bg-gradient-to-tl from-brand-dark to-brand text-white shadow-sm"
                   : "text-gray-600 hover:text-gray-800 hover:bg-gray-200"
               }`}
             >
@@ -87,7 +87,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSearch }) => {
         {/* Tombol pencarian */}
         <button
           type="submit"
-          className="cursor-pointer px-3.5 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-r-lg focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-1 transition-colors flex items-center justify-center"
+          className="cursor-pointer px-3.5 bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light text-white rounded-r-lg focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-1 transition-colors flex items-center justify-center"
         >
           {getIcon()}
         </button>

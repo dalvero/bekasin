@@ -210,53 +210,55 @@ const ProductSellerDetailPage = () => {
       : "/images/placeholder-product.svg";
 
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-gray-200">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+    <div className="w-full space-y-6">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-5 border-b border-gray-200">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold text-gray-900">
             {product.title}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Product ID: {product.id}</p>
+          <p className="text-xs text-gray-500 mt-0.5">Product ID: {product.id}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           <Link
             href={`/products/${product.id}`}
-            className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs sm:text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+            className="cursor-pointer inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 whitespace-nowrap"
             target="_blank"
             rel="noopener noreferrer"
           >
-            <FiEye className="mr-1.5 h-4 w-4" /> View in Store
+            <FiEye className="mr-1.5 h-3.5 w-3.5 shrink-0" /> View in Store
           </Link>
           <Link
             href={`/mystore/listings/${product.id}/edit`}
-            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs sm:text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700"
+            className="cursor-pointer inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-lg shadow-xs text-white bg-teal-600 hover:bg-teal-700 whitespace-nowrap"
           >
-            <FiEdit className="mr-1.5 h-4 w-4" /> Edit
+            <FiEdit className="mr-1.5 h-3.5 w-3.5 shrink-0" /> Edit
           </Link>
           <button
+            type="button"
             onClick={handleTogglePublish}
             disabled={product.isSold}
-            className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs sm:text-sm font-medium rounded-md shadow-sm text-white transition-colors
+            className={`inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-lg shadow-xs text-white transition-colors whitespace-nowrap
               ${
                 product.isSold
                   ? "bg-gray-400 cursor-not-allowed"
                   : product.isPublished
-                    ? "bg-yellow-500 hover:bg-yellow-600"
-                    : "bg-green-500 hover:bg-green-600"
+                    ? "cursor-pointer bg-yellow-500 hover:bg-yellow-600"
+                    : "cursor-pointer bg-green-500 hover:bg-green-600"
               }`}
           >
             {product.isPublished ? (
-              <FiEyeOff className="mr-1.5 h-4 w-4" />
+              <FiEyeOff className="mr-1.5 h-3.5 w-3.5 shrink-0" />
             ) : (
-              <FiEye className="mr-1.5 h-4 w-4" />
+              <FiEye className="mr-1.5 h-3.5 w-3.5 shrink-0" />
             )}
             {product.isPublished ? "Unpublish" : "Publish"}
           </button>
           <button
+            type="button"
             onClick={handleDeleteProduct}
-            className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs sm:text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700"
+            className="cursor-pointer inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-lg shadow-xs text-white bg-red-600 hover:bg-red-700 whitespace-nowrap"
           >
-            <FiTrash2 className="mr-1.5 h-4 w-4" /> Delete
+            <FiTrash2 className="mr-1.5 h-3.5 w-3.5 shrink-0" /> Delete
           </button>
         </div>
       </div>
@@ -346,8 +348,7 @@ const ProductSellerDetailPage = () => {
                   Sold Out
                 </span>
               ) : product.isPublished ? (
-                <span className="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                  <FiCheckCircle className="mr-1.5 text-green-500" />
+                <span className="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-green-100 text-green-800">                  
                   Published
                 </span>
               ) : (

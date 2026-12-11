@@ -187,7 +187,7 @@ export default function PayoutSettingsPage() {
           >
             <FiArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
+          <h1 className="text-lg sm:text-xl font-bold text-gray-900">
             Pengaturan Pencairan
           </h1>
         </div>
@@ -236,7 +236,7 @@ export default function PayoutSettingsPage() {
                     selectedBank?.name || ""
                   );
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
               >
                 <option value="">Pilih Bank</option>
                 {bankOptions.map((bank) => (
@@ -256,7 +256,7 @@ export default function PayoutSettingsPage() {
                 onChange={(e) =>
                   handleInputChange("bankAccount.accountName", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
                 placeholder="Masukkan nama pemilik rekening"
               />
             </div>
@@ -271,7 +271,7 @@ export default function PayoutSettingsPage() {
               onChange={(e) =>
                 handleInputChange("bankAccount.accountNumber", e.target.value)
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
               placeholder="Masukkan nomor rekening"
             />
           </div>
@@ -297,7 +297,7 @@ export default function PayoutSettingsPage() {
               onChange={(e) =>
                 handleInputChange("minimumPayout", Number(e.target.value))
               }
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
               min="50000"
               step="10000"
             />
@@ -324,7 +324,7 @@ export default function PayoutSettingsPage() {
                 }
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer- peer- rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
             </label>
           </div>
 
@@ -341,7 +341,7 @@ export default function PayoutSettingsPage() {
                     e.target.value as "WEEKLY" | "MONTHLY"
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
               >
                 <option value="WEEKLY">Mingguan</option>
                 <option value="MONTHLY">Bulanan</option>
@@ -371,7 +371,7 @@ export default function PayoutSettingsPage() {
                 onChange={(e) =>
                   handleInputChange("taxSettings.npwp", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
                 placeholder="XX.XXX.XXX.X-XXX.XXX"
               />
             </div>
@@ -388,7 +388,7 @@ export default function PayoutSettingsPage() {
                     Number(e.target.value)
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
                 min="0"
                 max="100"
                 step="0.1"

@@ -109,7 +109,7 @@ export default function AnalyticsPage() {
   return (
     <div className="px-2 sm:px-2 lg:px-3 space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
-        <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900">
           Analitik Toko
         </h1>
         <select
@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
           onChange={(e) =>
             setTimeRange(e.target.value as "week" | "month" | "year")
           }
-          className="block w-full sm:w-40 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+          className="block w-full sm:w-40 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:border-teal-600 sm:text-sm rounded-md"
         >
           <option value="week">Minggu Ini</option>
           <option value="month">Bulan Ini</option>

@@ -110,11 +110,6 @@ const LeafletMapPageComponent = () => {
         attributionControl: false,
       }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 
-      leaflet.control.zoom({ position: "bottomleft" }).addTo(map);
-      leaflet.control.attribution({ position: "bottomright", prefix: false })
-        .addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
-        .addTo(map);
-
       const tileLyr = leaflet.tileLayer(getLayerUrl("streets"), {}).addTo(map);
 
       // Tambah batas kecamatan GeoJSON (sama seperti halaman /maps)
@@ -306,11 +301,11 @@ const LeafletMapPageComponent = () => {
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full h-[450px] md:h-[550px] rounded-xl overflow-hidden shadow-xl border border-gray-200">
+      <div className="relative w-full h-[360px] md:h-[440px] rounded-xl overflow-hidden shadow-xl border border-gray-200">
         {/* Kontrol atas */}
         <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
           <div className="relative">
-            <button onClick={() => setShowSearch(!showSearch)} className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 w-9 flex items-center justify-center hover:bg-white transition-colors border border-gray-200">
+            <button onClick={() => setShowSearch(!showSearch)} className="cursor-pointer bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 w-9 flex items-center justify-center hover:bg-white transition-colors border border-gray-200">
               <Search size={16} className="text-teal-600" />
             </button>
             {showSearch && (
@@ -322,7 +317,7 @@ const LeafletMapPageComponent = () => {
           </div>
 
           <button onClick={handleRefresh} disabled={isRefreshing}
-            className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 w-9 flex items-center justify-center hover:bg-white transition-colors border border-gray-200 disabled:opacity-50">
+            className="cursor-pointer bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 w-9 flex items-center justify-center hover:bg-white transition-colors border border-gray-200 disabled:opacity-50">
             <svg className={`w-4 h-4 text-teal-600 ${isRefreshing ? "animate-spin" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -330,7 +325,7 @@ const LeafletMapPageComponent = () => {
 
           <div className="relative">
             <button onClick={(e) => { e.stopPropagation(); setFilterOpen(!filterOpen); setLayerOpen(false); }}
-              className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 px-3 flex items-center gap-2 hover:bg-white transition-colors border border-gray-200">
+              className="cursor-pointer bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 px-3 flex items-center gap-2 hover:bg-white transition-colors border border-gray-200">
               <Filter size={14} className="text-teal-600" />
               <span className="text-xs font-medium text-gray-700">Filter</span>
             </button>
@@ -341,7 +336,7 @@ const LeafletMapPageComponent = () => {
                   <div className="flex gap-1.5">
                     {["1km", "5km", "10km"].map((r) => (
                       <button key={r} onClick={() => setSelectedRadius(r)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedRadius === r ? "bg-teal-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+                        className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedRadius === r ? "bg-teal-500 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
                         {r}
                       </button>
                     ))}
@@ -360,7 +355,7 @@ const LeafletMapPageComponent = () => {
 
           <div className="relative">
             <button onClick={(e) => { e.stopPropagation(); setLayerOpen(!layerOpen); setFilterOpen(false); }}
-              className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 px-3 flex items-center gap-2 hover:bg-white transition-colors border border-gray-200">
+              className="cursor-pointer bg-white/95 backdrop-blur-sm rounded-lg shadow-md h-9 px-3 flex items-center gap-2 hover:bg-white transition-colors border border-gray-200">
               <Layers size={14} className="text-teal-600" />
               <span className="text-xs font-medium text-gray-700">Layer</span>
             </button>
@@ -368,7 +363,7 @@ const LeafletMapPageComponent = () => {
               <div className="absolute right-0 mt-1 bg-white rounded-lg shadow-xl p-2 w-40 z-30 border border-gray-200" onClick={(e) => e.stopPropagation()}>
                 {[{ id: "streets", name: "Jalan", icon: "🗺️" }, { id: "satellite", name: "Satelit", icon: "🛰️" }, { id: "light", name: "Terang", icon: "☀️" }, { id: "dark", name: "Gelap", icon: "🌙" }].map((l) => (
                   <button key={l.id} onClick={() => { setSelectedLayer(l.id); setLayerOpen(false); }}
-                    className={`flex items-center w-full text-xs p-2 rounded-lg transition-colors ${selectedLayer === l.id ? "bg-teal-50 text-teal-700" : "hover:bg-gray-50 text-gray-600"}`}>
+                    className={`cursor-pointer flex items-center w-full text-xs p-2 rounded-lg transition-colors ${selectedLayer === l.id ? "bg-teal-50 text-teal-700" : "hover:bg-gray-50 text-gray-600"}`}>
                     <span className="mr-2">{l.icon}</span>
                     <span className="font-medium">{l.name}</span>
                   </button>
@@ -392,7 +387,7 @@ const LeafletMapPageComponent = () => {
 
         {/* Tombol lokasi */}
         <button onClick={requestLocationPermission} disabled={isLocating || !isMapReady}
-          className="absolute bottom-16 left-3 z-20 bg-white/95 backdrop-blur-sm rounded-lg p-2 shadow-md hover:bg-white transition-colors border border-gray-200 disabled:opacity-50">
+          className="cursor-pointer absolute bottom-14 left-3 z-20 bg-white/95 backdrop-blur-sm rounded-lg p-2 shadow-md hover:bg-white transition-colors border border-gray-200 disabled:opacity-50">
           {isLocating ? (
             <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-teal-500"></div>
           ) : (

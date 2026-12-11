@@ -13,7 +13,8 @@ import {
   FiX,
   FiSave, // Ikon untuk simpan
 } from "react-icons/fi";
-import { toast } from "react-hot-toast"; // Asumsi Anda menggunakan react-hot-toast
+import { showToast } from "@/app/components/CustomToast";
+import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 
 // Interface untuk MaterialNeed (bisa sama dengan yang di Partner atau disesuaikan)
 interface StoreOfferItem {
@@ -51,6 +52,8 @@ export default function MyStoreMaterialsPage() {
     null
   );
   const [formData, setFormData] = useState(initialFormData);
+  const [deleteTarget, setDeleteTarget] = useState<StoreOfferItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchMaterials = async () => {
     setIsLoading(true);
@@ -63,9 +66,9 @@ export default function MyStoreMaterialsPage() {
       setMaterials(data.materials || []);
     } catch (error) {
       console.error("Error fetching store materials:", error);
-      toast.error(
+      showToast(
         error instanceof Error ? error.message : "Gagal memuat material toko"
-      );
+      , "error");
     } finally {
       setIsLoading(false);
     }
@@ -129,32 +132,34 @@ export default function MyStoreMaterialsPage() {
         throw new Error(data.error || "Gagal menyimpan material");
       }
 
-      toast.success(
+      showToast(
         editingMaterial
           ? "Material berhasil diperbarui"
           : "Material berhasil ditambahkan"
-      );
+      , "success");
       handleCloseModal();
       fetchMaterials(); // Muat ulang data
     } catch (error) {
       console.error("Error saving store material:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Gagal menyimpan material"
+      showToast(
+        error instanceof Error ? error.message : "Gagal menyimpan material",
+        "error"
       );
     } finally {
       setIsSubmittingModal(false);
     }
   };
 
-  const handleDelete = async (materialId: string) => {
-    if (
-      !confirm("Apakah Anda yakin ingin menghapus material ini dari toko Anda?")
-    )
-      return;
+  const handleDelete = (materialId: string) => {
+    const found = materials.find((m) => m.id === materialId) || null;
+    setDeleteTarget(found);
+  };
 
+  const confirmDeleteMaterial = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
     try {
-      // Endpoint baru dengan materialId
-      const response = await fetch(`/api/mystore/materials/${materialId}`, {
+      const response = await fetch(`/api/mystore/materials/${deleteTarget.id}`, {
         method: "DELETE",
       });
       const data = await response.json();
@@ -163,13 +168,17 @@ export default function MyStoreMaterialsPage() {
         throw new Error(data.error || "Gagal menghapus material");
       }
 
-      toast.success("Material berhasil dihapus");
-      fetchMaterials(); // Muat ulang data
+      showToast("Material berhasil dihapus", "success");
+      setDeleteTarget(null);
+      fetchMaterials();
     } catch (error) {
       console.error("Error deleting store material:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Gagal menghapus material"
+      showToast(
+        error instanceof Error ? error.message : "Gagal menghapus material",
+        "error"
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -208,11 +217,11 @@ export default function MyStoreMaterialsPage() {
                 <FiPackage className="w-7 h-7 text-teal-600" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900">
                   Penawaran Material Toko
                 </h1>
-                <p className="text-gray-600 text-sm sm:text-base">
-                  Kelola daftar Penawaran material untuk operasional toko Anda.
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Kelola daftar penawaran material untuk operasional toko Anda.
                 </p>
               </div>
             </div>
@@ -331,7 +340,7 @@ export default function MyStoreMaterialsPage() {
                   value={formData.name}
                   onChange={handleFormChange}
                   required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
                   placeholder="Contoh: Bubble Wrap"
                   disabled={isSubmittingModal}
                 />
@@ -350,7 +359,7 @@ export default function MyStoreMaterialsPage() {
                   onChange={handleFormChange}
                   required
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm resize-none"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm resize-none"
                   placeholder="Deskripsi singkat material dan kegunaannya"
                   disabled={isSubmittingModal}
                 />
@@ -369,7 +378,7 @@ export default function MyStoreMaterialsPage() {
                     name="quantity"
                     value={formData.quantity}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
                     placeholder="100"
                     disabled={isSubmittingModal}
                   />
@@ -387,7 +396,7 @@ export default function MyStoreMaterialsPage() {
                     name="unit"
                     value={formData.unit}
                     onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
                     placeholder="Roll, Lembar, Kg"
                     disabled={isSubmittingModal}
                   />
@@ -419,6 +428,15 @@ export default function MyStoreMaterialsPage() {
           </div>
         </div>
       )}
+      <ConfirmDeleteDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteMaterial}
+        title="Hapus Material"
+        itemType="material"
+        itemName={deleteTarget?.name}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 }

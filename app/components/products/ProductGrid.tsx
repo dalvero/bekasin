@@ -2,26 +2,35 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
-import { FiHeart, FiShare2 } from "react-icons/fi";
+import { FiHeart, FiShare2, FiMapPin } from "react-icons/fi";
 import { useSession } from "next-auth/react";
 import { showToast } from "@/app/components/CustomToast";
 import { Pagination } from "@/app/components/ui/Pagination";
-import { useCartStore } from "@/app/store/cartStore";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 import type {
   ProductCatalogItem as ProductFromAPI,
   WishlistItem,
 } from "@/types/product";
 
+const CONDITION_BADGE_STYLES: Record<string, string> = {
+  NEW_SEALED: "bg-emerald-500 text-white",
+  LIKE_NEW: "bg-sky-500 text-white",
+  VERY_GOOD: "bg-purple-500 text-white",
+  GOOD: "bg-amber-500 text-white",
+  FAIR: "bg-gray-500 text-white",
+};
+
 const SkeletonCard = () => (
-  <div className="bg-white rounded-lg shadow overflow-hidden h-80">
-    <div className="w-full h-40 aspect-square bg-gray-200 animate-pulse" />
-    <div className="p-3">
-      <div className="h-3 bg-gray-200 animate-pulse rounded w-3/4 mb-2" />
-      <div className="h-3 bg-gray-200 animate-pulse rounded w-1/2 mb-2" />
-      <div className="h-4 bg-gray-200 animate-pulse rounded w-2/3 mt-3" />
-      <div className="h-8 bg-gray-200 animate-pulse rounded w-full mt-3" />
+  <div className="bg-white rounded-lg shadow-xs border border-gray-100 overflow-hidden">
+    <div className="w-full aspect-square bg-gray-200 animate-pulse" />
+    <div className="p-2.5 space-y-2">
+      <div className="h-2.5 bg-gray-200 animate-pulse rounded w-1/3" />
+      <div className="h-3 bg-gray-200 animate-pulse rounded w-full" />
+      <div className="h-3 bg-gray-200 animate-pulse rounded w-2/3" />
+      <div className="h-3.5 bg-gray-200 animate-pulse rounded w-1/2 mt-1" />
+      <div className="h-2.5 bg-gray-200 animate-pulse rounded w-3/4" />
     </div>
   </div>
 );
@@ -31,10 +40,8 @@ interface HomeProductCardProps {
   priority: boolean;
   inWishlist: boolean;
   isWishlistLoading: boolean;
-  onCardClick: (slug: string, e: React.MouseEvent<HTMLDivElement>) => void;
   onToggleWishlist: (e: React.MouseEvent<HTMLButtonElement>, product: ProductFromAPI) => void;
   onShare: (e: React.MouseEvent<HTMLButtonElement>, product: ProductFromAPI) => void;
-  onAddToCart: (e: React.MouseEvent<HTMLButtonElement>, product: ProductFromAPI) => void;
 }
 
 const HomeProductCard = ({
@@ -42,54 +49,53 @@ const HomeProductCard = ({
   priority,
   inWishlist,
   isWishlistLoading,
-  onCardClick,
   onToggleWishlist,
   onShare,
-  onAddToCart,
-}: HomeProductCardProps) => (
-  <div className="relative">
-    {product.condition && (
-      <div className="absolute top-28 -left-2 flex items-center z-49 pointer-events-none">
-        <Image
-          src={`/images/pita-${product.condition.toLowerCase().replace("_", "-")}.svg`}
-          alt="info"
-          width={105}
-          height={45}
-          className="relative"
-        />
-        <span className="absolute inset-0 flex items-center justify-center text-white text-[12px] mt-1 font-medium">
-          {product.condition.replace("_", " ")}
+}: HomeProductCardProps) => {
+  const conditionStyle =
+    (product.condition && CONDITION_BADGE_STYLES[product.condition]) ||
+    "bg-teal-600 text-white";
+  const shortLocation =
+    product.locationCity || product.locationProvince || "Malang";
+
+  return (
+    <div className="relative h-full group">
+      {product.condition && (
+        <span
+          className={`absolute top-2 -left-1 z-20 pointer-events-none px-2 py-0.5 text-[9px] font-semibold tracking-wide uppercase rounded-r-full rounded-tl-md shadow-xs ${conditionStyle}`}
+        >
+          {product.condition.replace(/_/g, " ")}
         </span>
+      )}
+
+      <div className="absolute top-2 right-2 z-20 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button
+          type="button"
+          onClick={(e) => onToggleWishlist(e, product)}
+          disabled={isWishlistLoading}
+          className={`product-action-button cursor-pointer p-1.5 bg-white/95 rounded-full shadow-xs transition-colors ${
+            inWishlist
+              ? "bg-red-50 text-red-500 hover:bg-red-100"
+              : "hover:bg-red-50 text-gray-500 hover:text-red-500"
+          } ${isWishlistLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+          title={inWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
+        >
+          <FiHeart size={13} fill={inWishlist ? "currentColor" : "none"} />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => onShare(e, product)}
+          className="product-action-button cursor-pointer p-1.5 bg-white/95 rounded-full shadow-xs hover:bg-blue-50 text-gray-500 hover:text-blue-500 transition-colors"
+          title="Bagikan"
+        >
+          <FiShare2 size={13} />
+        </button>
       </div>
-    )}
 
-    <div className="bg-white rounded-lg hover:shadow-lg transition-all duration-300 flex flex-col h-80 overflow-hidden border border-gray-50">
-      <div
-        onClick={(e) => onCardClick(product.slug, e)}
-        className="flex flex-col h-full cursor-pointer group relative"
+      <Link
+        href={`/products/${product.slug}`}
+        className="bg-white rounded-lg hover:shadow-md transition-all duration-200 flex flex-col h-full overflow-hidden border border-gray-100"
       >
-        <div className="absolute top-2 right-2 z-20 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={(e) => onToggleWishlist(e, product)}
-            disabled={isWishlistLoading}
-            className={`product-action-button p-1.5 bg-white rounded-full shadow-sm transition-colors ${
-              inWishlist
-                ? "bg-red-50 text-red-500 hover:bg-red-100"
-                : "hover:bg-red-50 text-gray-500 hover:text-red-500"
-            } ${isWishlistLoading ? "opacity-50 cursor-not-allowed" : ""}`}
-            title={inWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
-          >
-            <FiHeart size={14} fill={inWishlist ? "currentColor" : "none"} />
-          </button>
-          <button
-            onClick={(e) => onShare(e, product)}
-            className="product-action-button p-1.5 bg-white rounded-full shadow-sm hover:bg-blue-50 text-gray-500 hover:text-blue-500 transition-colors"
-            title="Bagikan"
-          >
-            <FiShare2 size={14} />
-          </button>
-        </div>
-
         <div className="relative w-full aspect-square bg-gray-50 overflow-hidden rounded-t-lg">
           <Image
             src={product.images?.[0]?.url || "/images/placeholder-product.svg"}
@@ -106,7 +112,9 @@ const HomeProductCard = ({
 
         <div className="p-2.5 flex flex-col flex-grow">
           {product.category && (
-            <span className="text-xs text-teal-600 mb-1">{product.category}</span>
+            <span className="text-[10px] font-medium text-teal-600 mb-0.5 truncate">
+              {product.category}
+            </span>
           )}
           <h2
             className="text-xs font-medium text-gray-800 group-hover:text-teal-600 transition-colors mb-1 min-h-[32px] overflow-hidden"
@@ -121,29 +129,29 @@ const HomeProductCard = ({
           >
             {product.title}
           </h2>
+          <p className="text-sm font-bold text-red-600 mb-1.5">
+            Rp {product.price.toLocaleString("id-ID")}
+          </p>
           {product.sellerInfo && (
             <p
-              className="text-xs text-gray-500 mb-1 overflow-hidden whitespace-nowrap text-ellipsis"
+              className="text-[11px] text-gray-500 truncate"
               title={product.sellerInfo.name || "Toko Terpercaya"}
             >
               {product.sellerInfo.name || "Toko Terpercaya"}
             </p>
           )}
-          <p className="text-sm font-bold text-red-600 mt-2 mb-0.5">
-            Rp {product.price.toLocaleString("id-ID")}
-          </p>
+          <div
+            className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-gray-500"
+            title={shortLocation}
+          >
+            <FiMapPin className="w-3 h-3 text-teal-600 shrink-0" />
+            <span className="truncate">{shortLocation}</span>
+          </div>
         </div>
-
-        <button
-          onClick={(e) => onAddToCart(e, product)}
-          className="product-action-button bg-gradient-to-r from-[#129990] to-[#096B68] hover:from-[#00778b] hover:to-[#009b96] text-white text-xs font-medium py-1.5 px-2 mx-2.5 mb-2.5 rounded-md flex items-center justify-center transition-colors gap-1"
-        >
-          Tambah Keranjang
-        </button>
-      </div>
+      </Link>
     </div>
-  </div>
-);
+  );
+};
 
 const ProductGrid = () => {
   const router = useRouter();
@@ -153,7 +161,6 @@ const ProductGrid = () => {
   const setPublic = useProfileCacheStore((s) => s.setPublic);
   const getEntry = useProfileCacheStore((s) => s.getEntry);
   const setEntry = useProfileCacheStore((s) => s.setEntry);
-  const addToCart = useCartStore((s) => s.addToCart);
 
   const cachedProducts = getPublic<ProductFromAPI[]>("home:products");
   const cachedWishlist = getEntry<WishlistItem[]>(userId, "wishlist");
@@ -242,29 +249,6 @@ const ProductGrid = () => {
 
   const isInWishlist = (productId: string) =>
     wishlistItems.some((item) => item.productId === productId);
-
-  const handleProductClick = (slug: string, e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button.product-action-button")) return;
-    router.push(`/products/${slug}`);
-  };
-
-  const handleAddToCart = (
-    e: React.MouseEvent<HTMLButtonElement>,
-    product: ProductFromAPI
-  ) => {
-    e.stopPropagation();
-    addToCart({
-      id: product.id,
-      title: product.title,
-      price: product.price,
-      image: product.images?.[0]?.url || null,
-      slug: product.slug,
-      storeId: product.storeId || product.id,
-      storeName: product.storeName || product.sellerInfo?.name || "Toko Tidak Diketahui",
-      storeImage: product.storeImage,
-    });
-    showToast(`${product.title} ditambahkan ke keranjang!`, "success", 3000);
-  };
 
   const handleWishlist = async (
     e: React.MouseEvent<HTMLButtonElement>,
@@ -367,9 +351,9 @@ const ProductGrid = () => {
   };
 
   return (
-    <div className="w-310 h-[115vh] sm:h-[105vh] mx-auto px-2 py-3">
+    <div className="w-full mx-auto py-2">
       {loading && (
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
           {Array.from({ length: productsPerPage }, (_, index) => (
             <SkeletonCard key={index} />
           ))}
@@ -410,7 +394,7 @@ const ProductGrid = () => {
 
       {!loading && !error && products.length > 0 && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 pb-6 sm:h-75">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {currentProducts.map((product, index) => (
               <HomeProductCard
                 key={product.id || `product-${index}`}
@@ -418,15 +402,13 @@ const ProductGrid = () => {
                 priority={index < 4}
                 inWishlist={isInWishlist(product.id)}
                 isWishlistLoading={wishlistLoading.includes(product.id)}
-                onCardClick={handleProductClick}
                 onToggleWishlist={handleWishlist}
                 onShare={handleShare}
-                onAddToCart={handleAddToCart}
               />
             ))}
           </div>
 
-          <div className="sm:mt-100 mt-5">
+          <div className="mt-4">
             {products.length > productsPerPage && (
               <Pagination
                 currentPage={currentPage}
@@ -436,7 +418,7 @@ const ProductGrid = () => {
             )}
           </div>
 
-          <div className="text-center text-xs text-gray-500 mt-2 mb-4">
+          <div className="text-center text-xs text-gray-500 mt-2">
             Menampilkan {indexOfFirstProduct + 1}-
             {Math.min(indexOfLastProduct, products.length)} dari {products.length} produk
           </div>

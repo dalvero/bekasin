@@ -13,6 +13,8 @@ import {
 } from "react-icons/fi";
 import Image from "next/image";
 import Link from "next/link";
+import { showToast } from "@/app/components/CustomToast";
+import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 
 interface ListingFormState {
   title: string;
@@ -76,7 +78,7 @@ const INITIAL_FORM_DATA: ListingFormState = {
 };
 
 const inputClass = (hasError?: boolean) =>
-  `w-full px-3 py-2 border rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 sm:text-sm ${
+  `w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm ${
     hasError ? "border-red-500" : "border-gray-300"
   }`;
 
@@ -101,6 +103,7 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(isEdit);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<
@@ -204,8 +207,10 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
     const availableSlots = 8 - activeCount;
 
     if (files.length > availableSlots) {
-      alert(
-        `Anda hanya dapat menambahkan ${Math.max(availableSlots, 0)} gambar lagi (maksimal 8).`
+      showToast(
+        `Anda hanya dapat menambahkan ${Math.max(availableSlots, 0)} gambar lagi (maksimal 8).`,
+        "error",
+        3000
       );
       event.target.value = "";
       return;
@@ -315,13 +320,6 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
 
   const handleDelete = async () => {
     if (!isEdit || !listingId || !formData) return;
-    if (
-      !window.confirm(
-        "Apakah Anda yakin ingin menghapus produk ini secara permanen? Ini tidak dapat dibatalkan."
-      )
-    ) {
-      return;
-    }
 
     setIsSubmitting(true);
     setError(null);
@@ -336,11 +334,14 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
           errorData.error || `Gagal menghapus produk (HTTP ${res.status})`
         );
       }
-      alert("Produk berhasil dihapus!");
+      setIsDeleteDialogOpen(false);
+      showToast("Produk berhasil dihapus!", "success");
       router.push("/mystore/listings");
       router.refresh();
     } catch (err: any) {
-      setError(err.message || "Gagal menghapus produk.");
+      const msg = err.message || "Gagal menghapus produk.";
+      setError(msg);
+      showToast(msg, "error");
       setIsSubmitting(false);
     }
   };
@@ -381,10 +382,10 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
       : CATEGORY_OPTIONS;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div className="w-full space-y-5">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-lg sm:text-xl font-bold text-gray-900">
             {isEdit ? "Edit Produk" : "Tambah Produk Baru"}
           </h1>
           {isEdit && (
@@ -396,9 +397,9 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
         {isEdit ? (
           <button
             type="button"
-            onClick={handleDelete}
+            onClick={() => setIsDeleteDialogOpen(true)}
             disabled={isSubmitting}
-            className="flex items-center text-sm text-red-600 hover:text-red-700 disabled:opacity-50 p-2 rounded-md hover:bg-red-50 transition-colors"
+            className="cursor-pointer flex items-center text-sm text-red-600 hover:text-red-700 disabled:opacity-50 p-2 rounded-md hover:bg-red-50 transition-colors"
           >
             <FiTrash2 className="mr-1.5 h-4 w-4" /> Hapus
           </button>
@@ -755,7 +756,7 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
               type="checkbox"
               checked={formData.meetupAvailable}
               onChange={handleChange}
-              className="focus:ring-teal-500 h-4 w-4 text-teal-600 border-gray-300 rounded"
+              className=" h-4 w-4 text-teal-600 border-gray-300 rounded"
             />
           </div>
           <div className="ml-3 text-sm">
@@ -774,7 +775,7 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
                 type="checkbox"
                 checked={formData.isPublished}
                 onChange={handleChange}
-                className="focus:ring-teal-500 h-4 w-4 text-teal-600 border-gray-300 rounded"
+                className=" h-4 w-4 text-teal-600 border-gray-300 rounded"
               />
             </div>
             <div className="ml-3 text-sm">
@@ -818,6 +819,16 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
           </button>
         </div>
       </form>
+
+      <ConfirmDeleteDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        onConfirm={handleDelete}
+        title="Hapus Produk"
+        itemType="produk"
+        itemName={formData.title}
+        isDeleting={isSubmitting}
+      />
     </div>
   );
 }

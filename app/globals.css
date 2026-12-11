@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@theme {
+  --color-brand: #129990;
+  --color-brand-dark: #096b68;
+  --color-brand-hover: #00615e;
+  --color-brand-hover-light: #017d75;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -19,6 +26,13 @@ body {
   background: #ffffff;
   color: #000000;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 @font-face {

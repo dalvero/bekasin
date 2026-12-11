@@ -27,7 +27,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         type="button"
         onClick={onToggleStore}
         disabled={loadingStores}
-        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
         <span>
           {loadingStores
@@ -43,7 +43,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         type="button"
         onClick={onTogglePartner}
         disabled={loadingPartners}
-        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
         <span>
           {loadingPartners
@@ -58,7 +58,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         id="tombol-mulai-tur"
         type="button"
         onClick={onStartTour}
-        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] hover:from-[#00615e] hover:to-[#017d75] text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 text-xs font-medium relative z-[1]"
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-brand-dark to-brand hover:from-brand-hover hover:to-brand-hover-light text-white rounded-lg shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 text-xs font-medium relative z-[1]"
       >
         <FiPlay className="w-3.5 h-3.5 fill-white flex-shrink-0" />
         <span>Tur</span>
@@ -67,7 +67,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
       <button
         type="button"
         disabled
-        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-[#096B68] to-[#129990] text-white rounded-lg shadow-sm flex items-center justify-center whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium"
+        className="cursor-pointer h-8 px-3 bg-gradient-to-tl from-brand-dark to-brand text-white rounded-lg shadow-sm flex items-center justify-center whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-xs font-medium"
       >
         <span>Kolaborasi</span>
       </button>

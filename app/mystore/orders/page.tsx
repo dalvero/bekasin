@@ -190,7 +190,7 @@ export default function MyOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-gray-900">Pesanan Masuk</h1>
+      <h1 className="text-lg sm:text-xl font-bold text-gray-900">Pesanan Masuk</h1>
 
       <div className="flex flex-col md:flex-row gap-4 p-4 bg-white rounded-lg shadow">
         <div className="relative flex-grow">
@@ -202,7 +202,7 @@ export default function MyOrdersPage() {
             placeholder="Cari ID Pesanan, Nama/Email Pembeli..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:outline-none focus:border-teal-600 sm:text-sm"
           />
         </div>
         <div className="relative flex-shrink-0 w-full md:w-56">
@@ -214,7 +214,7 @@ export default function MyOrdersPage() {
             onChange={(e) =>
               setFilterStatus(e.target.value as OrderStatusType | "all")
             }
-            className="block w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm appearance-none"
+            className="block w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:border-teal-600 sm:text-sm appearance-none"
           >
             {statusOptions.map((opt) => (
               <option key={opt.value} value={opt.value} className="capitalize">

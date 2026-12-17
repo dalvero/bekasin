@@ -1,33 +1,40 @@
 // app/api/orders/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { OrderStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getAuthSession } from "@/lib/auth";
+import { computeOrderPricing } from "@/lib/orders";
 import { z } from "zod";
 
 const orderItemSchema = z.object({
-  productId: z.string().cuid(),
+  productId: z.string().min(1),
   quantity: z.number().int().min(1),
-  price: z.number().int().min(0),
 });
 
 const createOrderSchema = z.object({
-  customerName: z.string().min(3, "Nama lengkap diperlukan."),
-  customerEmail: z.string().email("Email tidak valid."),
-  shippingAddress: z.string().min(10, "Alamat pengiriman diperlukan."),
+  customerName: z.string().trim().min(3, "Nama lengkap minimal 3 karakter."),
+  shippingAddress: z.string().trim().min(10, "Alamat pengiriman diperlukan."),
   phoneNumber: z
     .string()
-    .min(7, "Nomor telepon diperlukan.")
+    .trim()
+    .min(7, "Nomor telepon minimal 7 digit.")
     .optional()
     .nullable(),
-  orderNotes: z.string().optional().nullable(),
+  orderNotes: z.string().trim().max(500).optional().nullable(),
   items: z.array(orderItemSchema).min(1, "Minimal ada 1 item dalam pesanan."),
-  totalAmount: z.number().int().min(0),
-  shippingCost: z.number().int().min(0).optional().default(0),
+  shippingMethod: z
+    .enum(["direct_delivery", "regular", "express", "same_day"])
+    .optional()
+    .default("direct_delivery"),
+  paymentMethod: z
+    .enum(["cod", "transfer"])
+    .optional()
+    .default("cod"),
 });
 
 export async function POST(request: NextRequest) {
   const session = await getAuthSession();
-  if (!session?.user?.id) {
+  if (!session?.user?.id || !session.user.email) {
     return NextResponse.json(
       { error: "Unauthorized: Anda harus login." },
       { status: 401 }
@@ -36,76 +43,110 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    console.log("Received order payload:", body);
-
     const validation = createOrderSchema.safeParse(body);
+
     if (!validation.success) {
       const formattedErrors = validation.error.flatten().fieldErrors;
-      console.error("Create Order Validation Errors:", formattedErrors);
       return NextResponse.json(
         { error: "Data pesanan tidak valid.", details: formattedErrors },
         { status: 400 }
       );
     }
 
-    const { items, totalAmount } = validation.data;
-    for (const item of items) {
-      const product = await prisma.product.findUnique({
-        where: { id: item.productId },
-        select: { stock: true, title: true, isPublished: true, isSold: true },
-      });
-      if (!product || !product.isPublished || product.isSold) {
-        throw new Error(
-          `Produk "${item.productId}" tidak tersedia atau sudah tidak dijual.`
-        );
-      }
-      if (product.stock < item.quantity) {
-        throw new Error(
-          `Stok untuk produk "${product.title}" tidak mencukupi (tersisa ${product.stock}, diminta ${item.quantity}).`
-        );
-      }
-    }
+    const {
+      customerName,
+      shippingAddress,
+      phoneNumber,
+      orderNotes,
+      items,
+      shippingMethod,
+      paymentMethod,
+    } = validation.data;
 
-    const createdOrder = await prisma.$transaction(async (tx) => {
+    const productIds = Array.from(new Set(items.map((item) => item.productId)));
+
+    // Hitung harga, validasi stok, dan kurangi stok secara atomik dalam satu transaksi
+    const result = await prisma.$transaction(async (tx) => {
+      const dbProducts = await tx.product.findMany({
+        where: { id: { in: productIds } },
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          stock: true,
+          isPublished: true,
+          isSold: true,
+          sellerId: true,
+        },
+      });
+
+      // Ongkir dihitung di server (saat ini COD/pengiriman langsung gratis = 0)
+      const pricing = computeOrderPricing(items, dbProducts, 0);
+
+      if (pricing.sellerIds.length > 1) {
+        throw new Error(
+          "Hanya bisa membuat pesanan dari satu toko dalam satu transaksi."
+        );
+      }
+
+      // Kurangi stok secara atomik dengan syarat stock >= quantity (anti race condition)
+      for (const item of pricing.items) {
+        const updated = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            isPublished: true,
+            isSold: false,
+            stock: { gte: item.quantity },
+          },
+          data: {
+            stock: { decrement: item.quantity },
+          },
+        });
+
+        if (updated.count !== 1) {
+          throw new Error(
+            `Stok untuk produk "${item.title}" tidak mencukupi atau baru saja terjual.`
+          );
+        }
+
+        // Tandai terjual jika stok habis
+        await tx.product.updateMany({
+          where: { id: item.productId, stock: { lte: 0 } },
+          data: { isSold: true, soldAt: new Date() },
+        });
+      }
+
       const order = await tx.order.create({
         data: {
           userEmail: session.user.email!,
-          totalAmount: totalAmount,
-          status: "pending",
-          // TAMBAH DATA INI:
-          customerName: validation.data.customerName,
-          shippingAddress: validation.data.shippingAddress,
-          phoneNumber: validation.data.phoneNumber,
-          shippingCost: validation.data.shippingCost || 0,
-          shippingMethod: body.shippingMethod || "regular",
-          paymentMethod: body.paymentMethod || "transfer",
-          orderNotes: validation.data.orderNotes,
+          totalAmount: pricing.totalAmount,
+          status: OrderStatus.PENDING,
+          customerName,
+          shippingAddress,
+          phoneNumber: phoneNumber || null,
+          shippingCost: pricing.shippingCost,
+          shippingMethod,
+          paymentMethod,
+          orderNotes: orderNotes || null,
           items: {
-            create: items.map((item) => ({
+            create: pricing.items.map((item) => ({
               productId: item.productId,
               quantity: item.quantity,
-              price: item.price,
+              price: item.unitPrice,
             })),
           },
         },
-        select: { id: true, status: true, totalAmount: true },
+        select: { id: true, status: true, totalAmount: true, shippingCost: true },
       });
 
-      for (const item of items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: {
-            stock: {
-              decrement: item.quantity,
-            },
-          },
-        });
-      }
       return order;
     });
 
     return NextResponse.json(
-      { message: "Pesanan berhasil dibuat!", order: createdOrder },
+      {
+        message: "Pesanan berhasil dibuat!",
+        order: result,
+      },
       { status: 201 }
     );
   } catch (error) {
@@ -114,10 +155,16 @@ export async function POST(request: NextRequest) {
       error instanceof Error ? error.message : "Gagal membuat pesanan.";
     if (
       errorMessage.includes("Stok") ||
-      errorMessage.includes("tidak tersedia")
+      errorMessage.includes("tidak tersedia") ||
+      errorMessage.includes("satu toko") ||
+      errorMessage.includes("Minimal") ||
+      errorMessage.includes("Jumlah item")
     ) {
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat membuat pesanan." },
+      { status: 500 }
+    );
   }
 }

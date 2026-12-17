@@ -12,6 +12,8 @@ import {
   faMapMarkerAlt,
 } from "@fortawesome/free-solid-svg-icons";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
+import { SelectedLocationPref } from "@/lib/locationPreference";
+import RegionSelectFields from "@/app/components/address/RegionSelectFields";
 
 export interface SavedAddress {
   id: string;
@@ -29,15 +31,17 @@ interface LocationModalProps {
   isOpen: boolean;
   isLoggedIn: boolean;
   userId?: string;
+  selectedAddressId?: string;
   onClose: () => void;
   onOpenLogin: () => void;
-  onSelectLocation: (location: string) => void;
+  onSelectLocation: (location: SelectedLocationPref) => void;
 }
 
 export default function LocationModal({
   isOpen,
   isLoggedIn,
   userId,
+  selectedAddressId,
   onClose,
   onOpenLogin,
   onSelectLocation,
@@ -97,7 +101,7 @@ export default function LocationModal({
     onClose();
   };
 
-  const handleSelect = (location: string) => {
+  const handleSelect = (location: SelectedLocationPref) => {
     onSelectLocation(location);
     setLocationSearch("");
     handleClose();
@@ -128,12 +132,29 @@ export default function LocationModal({
           const addr = data.address || {};
           const area =
             addr.city_district || addr.suburb || addr.village || addr.town;
-          const city = addr.city || addr.county || addr.state;
+          const city = addr.city || addr.county || addr.town || undefined;
+          const province = addr.state || undefined;
+          const postalCode = addr.postcode || undefined;
+          const streetParts = [
+            addr.road,
+            addr.house_number,
+            addr.neighbourhood,
+            addr.suburb || addr.village,
+            addr.city_district,
+          ].filter(Boolean);
+          const addressLine =
+            streetParts.length > 0 ? streetParts.join(", ") : undefined;
           const label =
-            [area, city].filter(Boolean).join(", ") ||
+            [area, city || province].filter(Boolean).join(", ") ||
             data.display_name?.split(",").slice(0, 2).join(", ").trim() ||
             `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-          handleSelect(label);
+          handleSelect({
+            label,
+            addressLine,
+            city,
+            province,
+            postalCode,
+          });
         } catch {
           setLocationError("Gagal menerjemahkan lokasi Anda. Coba lagi.");
         } finally {
@@ -180,7 +201,11 @@ export default function LocationModal({
       const nextAddresses = [created, ...addresses];
       setAddresses(nextAddresses);
       setCache<SavedAddress[]>(userId, "addresses", nextAddresses);
-      handleSelect(`${created.label} - ${created.city}`);
+      handleSelect({
+        addressId: created.id,
+        label: `${created.label} - ${created.city}`,
+        city: created.city,
+      });
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : "Gagal menambahkan alamat."
@@ -279,6 +304,8 @@ export default function LocationModal({
                 </div>
               </div>
 
+              <RegionSelectFields idPrefix="loc" compact />
+
               <div>
                 <label
                   htmlFor="loc-full"
@@ -292,56 +319,8 @@ export default function LocationModal({
                   rows={2}
                   placeholder="Nama Jalan, Nomor Rumah, RT/RW, Kelurahan"
                   required
-                  className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 resize-none"
+                  className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 text-sm px-2.5 py-1.5 resize-none"
                 />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label
-                    htmlFor="loc-city"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Kota/Kabupaten
-                  </label>
-                  <input
-                    type="text"
-                    name="city"
-                    id="loc-city"
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="loc-province"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Provinsi
-                  </label>
-                  <input
-                    type="text"
-                    name="province"
-                    id="loc-province"
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="loc-postal"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Kode Pos
-                  </label>
-                  <input
-                    type="text"
-                    name="postalCode"
-                    id="loc-postal"
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5"
-                  />
-                </div>
               </div>
 
               {formError && (
@@ -434,14 +413,24 @@ export default function LocationModal({
                 </div>
               ) : addresses.length > 0 ? (
                 <div className="space-y-2 max-h-48 overflow-y-auto scrollbar-thin">
-                  {addresses.map((addr) => (
+                  {addresses.map((addr) => {
+                    const isSelected = selectedAddressId === addr.id;
+                    return (
                     <button
                       key={addr.id}
                       type="button"
                       onClick={() =>
-                        handleSelect(`${addr.label} - ${addr.city}`)
+                        handleSelect({
+                          addressId: addr.id,
+                          label: `${addr.label} - ${addr.city}`,
+                          city: addr.city,
+                        })
                       }
-                      className="cursor-pointer w-full text-left p-3 rounded-lg border border-gray-200 hover:border-teal-500 hover:bg-teal-50/40 transition-colors"
+                      className={`cursor-pointer w-full text-left p-3 rounded-lg border transition-colors ${
+                        isSelected
+                          ? "border-teal-600 bg-teal-50/70"
+                          : "border-gray-200 hover:border-teal-500 hover:bg-teal-50/40"
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
@@ -465,7 +454,8 @@ export default function LocationModal({
                         {addr.postalCode}
                       </p>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="bg-gray-50 p-4 rounded-lg text-center">
@@ -500,7 +490,8 @@ export default function LocationModal({
                   onChange={(e) => setLocationSearch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && locationSearch.trim()) {
-                      handleSelect(locationSearch.trim());
+                      const trimmed = locationSearch.trim();
+                      handleSelect({ label: trimmed, city: trimmed });
                     }
                   }}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-teal-500"

@@ -2,16 +2,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import {
   FiLoader,
   FiSearch,
   FiCalendar,
   FiPackage,
-  FiEye,
+  FiShoppingBag,
+  FiTruck,
+  FiChevronRight,
 } from "react-icons/fi";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
+import { DeliveryEstimate } from "@/lib/orders";
 
 const formatOrderDate = (iso: string) =>
   new Date(iso).toLocaleDateString("id-ID", {
@@ -25,9 +29,12 @@ interface Order {
   createdAt: string;
   status: string;
   totalAmount: number;
+  storeName?: string;
+  deliveryEstimate?: DeliveryEstimate;
   items: {
     id: string;
     name: string;
+    image?: string | null;
     quantity: number;
     price: number;
   }[];
@@ -45,7 +52,6 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 
 export default function OrdersPage() {
   const { data: session, status } = useSession({ required: true });
-  const router = useRouter();
   const userId = session?.user?.id;
   const getCache = useProfileCacheStore((s) => s.getEntry);
   const setCache = useProfileCacheStore((s) => s.setEntry);
@@ -209,131 +215,108 @@ export default function OrdersPage() {
           </p>
         </div>
       ) : (
-        <>
-          {/* Tampilan Kartu Mobile */}
-          <div className="block sm:hidden space-y-3">
-            {currentOrders.map((order) => {
-              const badge = getStatusBadge(order.status);
-              return (
-                <div
-                  key={order.id}
-                  className="bg-white rounded-lg border border-gray-200 p-3 space-y-2.5"
-                >
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <p className="text-xs font-semibold text-teal-700">
-                        #{order.id.substring(0, 8).toUpperCase()}
-                      </p>
-                      <div className="flex items-center text-[11px] text-gray-500 mt-0.5">
-                        <FiCalendar className="mr-1 w-3 h-3" />
-                        {formatOrderDate(order.createdAt)}
-                      </div>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-full ${badge.className}`}
-                    >
-                      {badge.label}
+        <div className="space-y-3">
+          {currentOrders.map((order) => {
+            const badge = getStatusBadge(order.status);
+            const firstItem = order.items[0];
+            const extraItemsCount = Math.max(0, order.items.length - 1);
+            const normalizedStatus = order.status.toUpperCase();
+            const showEstimate =
+              Boolean(order.deliveryEstimate) &&
+              normalizedStatus !== "COMPLETED" &&
+              normalizedStatus !== "CANCELLED" &&
+              normalizedStatus !== "REFUNDED";
+
+            return (
+              <div
+                key={order.id}
+                className="bg-white rounded-xl border border-gray-200 hover:border-teal-300 transition-colors p-4 space-y-3"
+              >
+                {/* Header Card */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gray-600 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-gray-800 truncate">
+                      <FiShoppingBag className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
+                      {order.storeName || "Toko Bekasin"}
+                    </span>
+                    <span className="text-gray-300">•</span>
+                    <span className="inline-flex items-center gap-1 text-gray-500">
+                      <FiCalendar className="w-3 h-3" />
+                      {formatOrderDate(order.createdAt)}
+                    </span>
+                    <span className="text-gray-300 hidden sm:inline">•</span>
+                    <span className="text-teal-700 font-medium hidden sm:inline">
+                      #{order.id.substring(0, 8).toUpperCase()}
                     </span>
                   </div>
+                  <span
+                    className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-full ${badge.className}`}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
 
-                  <p className="text-xs text-gray-700 line-clamp-2">
-                    {order.items
-                      .map((item) => `${item.name} x${item.quantity}`)
-                      .join(", ")}
-                  </p>
+                {/* Body Card: Gambar Produk + Info + Estimasi */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="relative w-16 h-16 rounded-lg border border-gray-200 overflow-hidden bg-gray-50 flex-shrink-0">
+                      <Image
+                        src={
+                          firstItem?.image || "/images/placeholder-product.svg"
+                        }
+                        alt={firstItem?.name || "Produk pesanan"}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-sm font-semibold text-gray-900 line-clamp-1">
+                        {firstItem?.name || "Produk Pesanan"}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {firstItem
+                          ? `${firstItem.quantity} barang × Rp ${firstItem.price.toLocaleString("id-ID")}`
+                          : ""}
+                        {extraItemsCount > 0 && (
+                          <span className="ml-1.5 text-teal-700 font-medium">
+                            +{extraItemsCount} produk lainnya
+                          </span>
+                        )}
+                      </p>
+                      {showEstimate && order.deliveryEstimate && (
+                        <p className="inline-flex items-center gap-1 text-[11px] text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md font-medium">
+                          <FiTruck className="w-3 h-3 flex-shrink-0" />
+                          <span>
+                            {order.deliveryEstimate.estimatedRange} (
+                            {order.deliveryEstimate.label})
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-                  <div className="flex justify-between items-center pt-1 border-t border-gray-100">
-                    <p className="text-xs font-semibold text-gray-900">
-                      Rp {order.totalAmount.toLocaleString("id-ID")}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/profile/orders/${order.id}`)}
-                      className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-teal-600 text-white text-xs rounded-md hover:bg-teal-700 transition-colors"
+                  {/* Total & Tombol Detail */}
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-gray-100 sm:pl-4 flex-shrink-0">
+                    <div className="sm:text-right">
+                      <p className="text-[11px] text-gray-500">Total Belanja</p>
+                      <p className="text-sm font-bold text-gray-900">
+                        Rp {order.totalAmount.toLocaleString("id-ID")}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/profile/orders/${order.id}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-teal-600 text-white text-xs font-medium rounded-lg hover:bg-teal-700 transition-colors"
                     >
-                      <FiEye className="w-3 h-3" />
-                      <span>Detail</span>
-                    </button>
+                      <span>Lihat Detail</span>
+                      <FiChevronRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Tampilan Tabel Desktop */}
-          <div className="hidden sm:block rounded-lg border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      ID Pesanan
-                    </th>
-                    <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Tanggal
-                    </th>
-                    <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Produk
-                    </th>
-                    <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Total
-                    </th>
-                    <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-3.5 py-2.5 text-right text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                      Aksi
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-100">
-                  {currentOrders.map((order) => {
-                    const badge = getStatusBadge(order.status);
-                    return (
-                      <tr key={order.id} className="hover:bg-gray-50/70">
-                        <td className="px-3.5 py-2.5 whitespace-nowrap text-xs font-medium text-teal-700">
-                          #{order.id.substring(0, 8).toUpperCase()}
-                        </td>
-                        <td className="px-3.5 py-2.5 whitespace-nowrap text-xs text-gray-500">
-                          {formatOrderDate(order.createdAt)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-xs text-gray-700 max-w-xs">
-                          <div className="truncate">
-                            {order.items
-                              .map((item) => `${item.name} x${item.quantity}`)
-                              .join(", ")}
-                          </div>
-                        </td>
-                        <td className="px-3.5 py-2.5 whitespace-nowrap text-xs font-medium text-gray-900">
-                          Rp {order.totalAmount.toLocaleString("id-ID")}
-                        </td>
-                        <td className="px-3.5 py-2.5 whitespace-nowrap">
-                          <span
-                            className={`px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-full ${badge.className}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 whitespace-nowrap text-right">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              router.push(`/profile/orders/${order.id}`)
-                            }
-                            className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-teal-600 text-white text-xs rounded-md hover:bg-teal-700 transition-colors"
-                          >
-                            <FiEye className="w-3 h-3" />
-                            <span>Detail</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Pagination */}

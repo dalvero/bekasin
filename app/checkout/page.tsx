@@ -21,7 +21,15 @@ import {
   FiInfo,
 } from "react-icons/fi";
 import { toast } from "react-hot-toast";
-import { OrderStatus } from "@prisma/client";
+import { SHIPPING_LABELS, estimateDelivery } from "@/lib/orders";
+import {
+  LOCATION_CHANGED_EVENT,
+  SelectedLocationPref,
+  readSelectedLocation,
+  saveSelectedLocation,
+} from "@/lib/locationPreference";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
+import RegionSelectFields from "@/app/components/address/RegionSelectFields";
 
 interface ShippingAddress {
   fullName: string;
@@ -31,6 +39,18 @@ interface ShippingAddress {
   province: string;
   postalCode: string;
   notes?: string;
+}
+
+interface SavedAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phoneNumber: string;
+  fullAddress: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  isPrimary: boolean;
 }
 
 export default function CheckoutPage() {
@@ -46,11 +66,13 @@ export default function CheckoutPage() {
   const [isLoadingItems, setIsLoadingItems] = useState(true);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [shippingMethod, setShippingMethod] = useState("direct_delivery");
-  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const shippingMethod = "direct_delivery";
 
-  const clearCart = useCartStore((state) => state.clearCart);
   const removeFromCart = useCartStore((state) => state.removeFromCart);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
+    null
+  );
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
     fullName: "",
     phoneNumber: "",
@@ -60,7 +82,26 @@ export default function CheckoutPage() {
     postalCode: "",
     notes: "",
   });
-  const [useProfileAddress, setUseProfileAddress] = useState(false);
+
+  const applySavedAddress = (addr: SavedAddress, syncNavbar = true) => {
+    setSelectedAddressId(addr.id);
+    setShippingAddress((prev) => ({
+      ...prev,
+      fullName: addr.recipientName,
+      phoneNumber: addr.phoneNumber,
+      addressLine: addr.fullAddress,
+      city: addr.city,
+      province: addr.province,
+      postalCode: addr.postalCode,
+    }));
+    if (syncNavbar) {
+      saveSelectedLocation(session?.user?.id, {
+        addressId: addr.id,
+        label: `${addr.label} - ${addr.city}`,
+        city: addr.city,
+      });
+    }
+  };
 
   useEffect(() => {
     const storedItems = localStorage.getItem("checkoutItems");
@@ -84,13 +125,133 @@ export default function CheckoutPage() {
     }
     setIsLoadingItems(false);
 
-    if (session?.user) {
+    if (session?.user?.name) {
       setShippingAddress((prev) => ({
         ...prev,
-        fullName: session.user.name || "",
+        fullName: prev.fullName || session.user.name || "",
       }));
     }
   }, [router, session?.user]);
+
+  useEffect(() => {
+    if (sessionStatus !== "authenticated") return;
+    let cancelled = false;
+    let latestAddresses: SavedAddress[] = [];
+    const userId = session?.user?.id;
+
+    const fillFormWithAddress = (addr: SavedAddress, forceFill: boolean) => {
+      setSelectedAddressId(addr.id);
+      setShippingAddress((prev) =>
+        !forceFill && prev.addressLine.trim()
+          ? prev
+          : {
+              ...prev,
+              fullName: addr.recipientName,
+              phoneNumber: addr.phoneNumber,
+              addressLine: addr.fullAddress,
+              city: addr.city,
+              province: addr.province,
+              postalCode: addr.postalCode,
+            }
+      );
+    };
+
+    const fillFromLocationPref = (
+      pref: SelectedLocationPref,
+      forceFill: boolean
+    ) => {
+      setSelectedAddressId(null);
+      setShippingAddress((prev) => ({
+        ...prev,
+        addressLine: pref.addressLine
+          ? forceFill || !prev.addressLine.trim()
+            ? pref.addressLine
+            : prev.addressLine
+          : forceFill
+            ? ""
+            : prev.addressLine,
+        city: pref.city
+          ? forceFill || !prev.city.trim()
+            ? pref.city
+            : prev.city
+          : forceFill
+            ? ""
+            : prev.city,
+        province: pref.province
+          ? forceFill || !prev.province.trim()
+            ? pref.province
+            : prev.province
+          : forceFill
+            ? ""
+            : prev.province,
+        postalCode: pref.postalCode
+          ? forceFill || !prev.postalCode.trim()
+            ? pref.postalCode
+            : prev.postalCode
+          : forceFill
+            ? ""
+            : prev.postalCode,
+      }));
+    };
+
+    const loadAddresses = async (preferredAddressId?: string, forceFill = false) => {
+      try {
+        const res = await fetch("/api/profile/addresses");
+        if (!res.ok) return;
+        const data = await res.json();
+        const list: SavedAddress[] = Array.isArray(data.addresses)
+          ? data.addresses
+          : [];
+        if (cancelled) return;
+
+        latestAddresses = list;
+        setSavedAddresses(list);
+        const storedPref = readSelectedLocation(userId);
+        const targetId = preferredAddressId ?? storedPref?.addressId;
+
+        // Jika user memilih lokasi GPS / ketik kota di navbar (tanpa addressId),
+        // isi hanya field yang berhasil didapat dari GPS/pilihan tersebut.
+        if (!targetId && storedPref) {
+          fillFromLocationPref(storedPref, forceFill);
+          return;
+        }
+
+        if (list.length === 0) return;
+
+        const chosen =
+          (targetId ? list.find((a) => a.id === targetId) : undefined) ||
+          list.find((a) => a.isPrimary) ||
+          list[0];
+
+        fillFormWithAddress(chosen, forceFill);
+      } catch {
+        // Pengguna tetap bisa mengisi alamat manual
+      }
+    };
+
+    loadAddresses();
+
+    const onLocationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<SelectedLocationPref | null>).detail;
+      if (!detail) return;
+      if (detail.addressId) {
+        const existing = latestAddresses.find((a) => a.id === detail.addressId);
+        if (existing) {
+          fillFormWithAddress(existing, true);
+        } else {
+          loadAddresses(detail.addressId, true);
+        }
+      } else {
+        fillFromLocationPref(detail, true);
+      }
+    };
+
+    window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    };
+  }, [sessionStatus, session?.user?.id]);
 
   const handleAddressChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -113,6 +274,13 @@ export default function CheckoutPage() {
 
   const shippingCostCheckout = getShippingCost();
   const grandTotalCheckout = subtotal + shippingCostCheckout;
+  const deliveryEstimate = estimateDelivery({
+    sellerCity: checkoutItems[0]?.sellerCity || "Kota Malang",
+    sellerProvince: checkoutItems[0]?.sellerProvince || "Jawa Timur",
+    buyerAddress: [shippingAddress.city, shippingAddress.province]
+      .filter(Boolean)
+      .join(", "),
+  });
 
   const handlePlaceOrder = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -139,32 +307,19 @@ export default function CheckoutPage() {
     }
 
     const orderPayload = {
-      userId: session.user.id,
-      customerName: shippingAddress.fullName,
-      customerEmail: session.user.email,
-      shippingAddress: `${shippingAddress.addressLine}, ${shippingAddress.city}, ${shippingAddress.province}, ${shippingAddress.postalCode}`,
-      phoneNumber: shippingAddress.phoneNumber,
-      orderNotes: shippingAddress.notes,
+      customerName: shippingAddress.fullName.trim(),
+      shippingAddress: `${shippingAddress.addressLine.trim()}, ${shippingAddress.city.trim()}, ${shippingAddress.province.trim()}, ${shippingAddress.postalCode.trim()}`,
+      phoneNumber: shippingAddress.phoneNumber.trim(),
+      orderNotes: shippingAddress.notes?.trim() || undefined,
       items: checkoutItems.map((item) => ({
         productId: item.id,
         quantity: item.quantity,
-        price: item.price,
       })),
-      totalAmount: Math.round(grandTotalCheckout),
-      shippingCost: Math.round(shippingCostCheckout),
-      shippingMethod: "direct_delivery", // Fixed value
-      paymentMethod: "cod", // Fixed value
-      status: "PENDING",
+      shippingMethod,
+      paymentMethod: "cod",
     };
 
     try {
-      const storeRes = await fetch("/api/public/store-info");
-      const storeData = await storeRes.json();
-
-      if (!storeRes.ok) {
-        throw new Error("Gagal mendapatkan informasi toko");
-      }
-
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -185,36 +340,8 @@ export default function CheckoutPage() {
       checkoutItems.forEach((item) => removeFromCart(item.id));
       localStorage.removeItem("checkoutItems");
 
-      const contactInfo = storeData.contactInfo;
-      if (contactInfo && contactInfo.phone) {
-        const whatsappNumber = contactInfo.phone.replace(/^0/, "62");
-        const orderItems = checkoutItems
-          .map(
-            (item) =>
-              `• ${item.title} (${item.quantity} pcs) - Rp${(item.price * item.quantity).toLocaleString("id-ID")}`
-          )
-          .join("\\n");
-
-        const message =
-          `*PESANAN BARU*\n\n` +
-          `No. Pesanan: *#${result.order.id.substring(0, 8)}*\n` +
-          `Tanggal: ${new Date().toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}\n\n` +
-          `*Detail Pemesan:*\n` +
-          `Nama: ${shippingAddress.fullName}\n` +
-          `No. HP: ${shippingAddress.phoneNumber}\n` +
-          `Alamat: ${shippingAddress.addressLine}\n` +
-          `${shippingAddress.city}, ${shippingAddress.province} ${shippingAddress.postalCode}\n` +
-          `${shippingAddress.notes ? `Catatan: ${shippingAddress.notes}\n` : ""}\n` +
-          `*Detail Pesanan:*\n${orderItems}\n\n` +
-          `*Pengiriman:* ${shippingMethod === "regular" ? "Reguler (2-3 hari)" : shippingMethod === "express" ? "Express (1 hari)" : "Same Day"}\n` +
-          `Ongkir: Rp${shippingCostCheckout.toLocaleString("id-ID")}\n\n` +
-          `*Total Pembayaran: Rp${grandTotalCheckout.toLocaleString("id-ID")}*\n\n` +
-          `Mohon konfirmasi pesanan saya. Terima kasih! 🙏`;
-
-        window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-      } else {
-        router.push(`/profile/orders/${result.order.id}`);
-      }
+      startNavigationProgress();
+      router.push(`/profile/orders/${result.order.id}`);
     } catch (err: unknown) {
       const anError = err as Error;
       setError(anError.message || "Terjadi kesalahan saat membuat pesanan.");
@@ -225,7 +352,7 @@ export default function CheckoutPage() {
 
   if (sessionStatus === "loading" || isLoadingItems) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-5">
         <div className="text-center">
           <FiLoader className="animate-spin h-10 w-10 text-teal-600 mx-auto" />
           <p className="mt-4 text-gray-600">Memuat informasi checkout...</p>
@@ -236,7 +363,7 @@ export default function CheckoutPage() {
 
   if (!session?.user) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-5">
         <div className="text-center p-8 max-w-md bg-white rounded-lg shadow-lg">
           <FiAlertCircle className="h-12 w-12 text-amber-500 mx-auto" />
           <h2 className="mt-4 text-xl font-bold text-gray-800">
@@ -258,7 +385,7 @@ export default function CheckoutPage() {
 
   if (checkoutItems.length === 0 && !isLoadingItems) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-24">
+      <div className="flex justify-center items-center min-h-screen bg-gray-50 pt-5">
         <div className="text-center p-8 max-w-md bg-white rounded-lg shadow-lg">
           <FiPackage className="h-16 w-16 text-gray-400 mx-auto" />
           <h2 className="mt-4 text-xl font-bold text-gray-800">
@@ -268,7 +395,7 @@ export default function CheckoutPage() {
             Tidak ada produk untuk di-checkout.
           </p>
           <Link
-            href="/products"
+            href="/"
             className="mt-4 inline-block px-6 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors"
           >
             Jelajahi Produk
@@ -279,9 +406,9 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="bg-gray-50 min-h-screen py-8 sm:py-12 pt-24">
+    <div className="bg-gray-50 min-h-screen pt-5 pb-12">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center mb-6">
+        <div className="flex items-center mb-5">
           <Link
             href="/cart"
             className="text-sm text-teal-600 hover:text-teal-800 inline-flex items-center transition-colors"
@@ -290,11 +417,11 @@ export default function CheckoutPage() {
           </Link>
         </div>
 
-        <div className="mb-8 text-center sm:text-left">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
+        <div className="mb-6 text-center sm:text-left">
+          <h1 className="text-lg sm:text-xl font-bold text-gray-900 mb-1">
             Checkout
           </h1>
-          <p className="text-gray-500">
+          <p className="text-sm text-gray-500">
             Selesaikan pesanan Anda dengan mengisi data berikut
           </p>
         </div>
@@ -335,10 +462,43 @@ export default function CheckoutPage() {
         >
           <section className="lg:col-span-7 xl:col-span-8 space-y-8">
             <div className="bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-100">
-              <h2 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
-                <FiMapPin className="mr-2 text-teal-600" />
-                <span>Alamat Pengiriman</span>
-              </h2>
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <h2 className="text-lg font-semibold text-gray-900 flex items-center">
+                  <FiMapPin className="mr-2 text-teal-600" />
+                  <span>Alamat Pengiriman</span>
+                </h2>
+                <Link
+                  href="/profile/address"
+                  className="text-xs font-medium text-teal-600 hover:text-teal-800"
+                >
+                  Kelola Alamat
+                </Link>
+              </div>
+
+              {savedAddresses.length > 0 && (
+                <div className="mb-5">
+                  <p className="text-xs font-medium text-gray-600 mb-2">
+                    Pilih dari alamat tersimpan:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {savedAddresses.map((addr) => (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => applySavedAddress(addr)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                          selectedAddressId === addr.id
+                            ? "border-teal-600 bg-teal-50 text-teal-700"
+                            : "border-gray-200 bg-white text-gray-700 hover:border-teal-400"
+                        }`}
+                      >
+                        {addr.label}
+                        {addr.isPrimary ? " (Utama)" : ""}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -356,7 +516,7 @@ export default function CheckoutPage() {
                       required
                       value={shippingAddress.fullName}
                       onChange={handleAddressChange}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600 transition-colors"
                       placeholder="Nama penerima"
                     />
                   </div>
@@ -374,11 +534,27 @@ export default function CheckoutPage() {
                       required
                       value={shippingAddress.phoneNumber}
                       onChange={handleAddressChange}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600 transition-colors"
                       placeholder="Contoh: 08123456789"
                     />
                   </div>
                 </div>
+
+                <RegionSelectFields
+                  idPrefix="checkout"
+                  province={shippingAddress.province}
+                  city={shippingAddress.city}
+                  postalCode={shippingAddress.postalCode}
+                  showRequiredMark
+                  onChange={({ province, city, postalCode }) =>
+                    setShippingAddress((prev) => ({
+                      ...prev,
+                      province,
+                      city,
+                      postalCode,
+                    }))
+                  }
+                />
 
                 <div>
                   <label
@@ -394,66 +570,9 @@ export default function CheckoutPage() {
                     required
                     value={shippingAddress.addressLine}
                     onChange={handleAddressChange}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600 transition-colors"
                     placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan"
                   ></textarea>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label
-                      htmlFor="city"
-                      className="block font-medium text-gray-700 mb-1 text-sm"
-                    >
-                      Kota/Kabupaten <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="city"
-                      id="city"
-                      required
-                      value={shippingAddress.city}
-                      onChange={handleAddressChange}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
-                      placeholder="Nama kota"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="province"
-                      className="block font-medium text-gray-700 mb-1 text-sm"
-                    >
-                      Provinsi <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="province"
-                      id="province"
-                      required
-                      value={shippingAddress.province}
-                      onChange={handleAddressChange}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
-                      placeholder="Nama provinsi"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="postalCode"
-                      className="block font-medium text-gray-700 mb-1 text-sm"
-                    >
-                      Kode Pos <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="postalCode"
-                      id="postalCode"
-                      required
-                      value={shippingAddress.postalCode}
-                      onChange={handleAddressChange}
-                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
-                      placeholder="Contoh: 12345"
-                    />
-                  </div>
                 </div>
 
                 <div>
@@ -469,7 +588,7 @@ export default function CheckoutPage() {
                     id="notes"
                     value={shippingAddress.notes}
                     onChange={handleAddressChange}
-                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600 transition-colors"
                     placeholder="Contoh: Pagar warna hijau"
                   />
                 </div>
@@ -491,6 +610,9 @@ export default function CheckoutPage() {
                     <div className="font-medium">Antar Langsung</div>
                     <div className="text-sm text-gray-500">
                       Pesanan akan diantar langsung ke alamat Anda
+                    </div>
+                    <div className="text-xs font-medium text-teal-700 mt-1">
+                      {deliveryEstimate.estimatedRange} ({deliveryEstimate.label})
                     </div>
                   </div>
                   <div className="font-medium">Gratis</div>
@@ -610,16 +732,16 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">
-                    Ongkos Kirim (
-                    {shippingMethod === "regular"
-                      ? "Reguler"
-                      : shippingMethod === "express"
-                        ? "Express"
-                        : "Same Day"}
-                    )
+                    Ongkos Kirim ({SHIPPING_LABELS[shippingMethod]})
                   </span>
                   <span className="font-medium text-gray-900">
                     Rp {shippingCostCheckout.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs text-teal-700">
+                  <span>Estimasi Pengiriman</span>
+                  <span className="font-medium">
+                    {deliveryEstimate.estimatedRange} ({deliveryEstimate.label})
                   </span>
                 </div>
                 <div className="flex justify-between text-base font-semibold pt-3 mt-3 border-t">
@@ -636,7 +758,10 @@ export default function CheckoutPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => router.push("/cart")}
+                  onClick={() => {
+                    startNavigationProgress();
+                    router.push("/cart");
+                  }}
                   className="text-teal-600 hover:text-teal-700 text-sm"
                 >
                   Edit Keranjang
@@ -651,7 +776,7 @@ export default function CheckoutPage() {
                     checkoutItems.length === 0 ||
                     sessionStatus !== "authenticated"
                   }
-                  className="w-full bg-teal-600 rounded-lg py-3.5 px-4 text-white font-medium hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 flex items-center justify-center disabled:opacity-70 transition-colors"
+                  className="w-full bg-teal-600 rounded-lg py-3.5 px-4 text-white font-medium hover:bg-teal-700 focus:outline-none flex items-center justify-center disabled:opacity-70 transition-colors"
                 >
                   {isPlacingOrder ? (
                     <>
@@ -679,13 +804,13 @@ export default function CheckoutPage() {
                 Jika Anda memiliki pertanyaan tentang pesanan atau proses
                 checkout.
               </p>
-              <a
-                href="#"
+              <Link
+                href="/contact"
                 className="text-sm text-teal-600 hover:text-teal-700 font-medium inline-flex items-center"
               >
                 Hubungi customer service{" "}
                 <FiArrowLeft className="ml-1 transform rotate-180" />
-              </a>
+              </Link>
             </div>
           </section>
         </form>

@@ -2,10 +2,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthSession } from "@/lib/auth";
+import { estimateDelivery } from "@/lib/orders";
 import { Prisma } from "@prisma/client";
 
 type OrderItemWithProduct = Prisma.OrderItemGetPayload<{
-  include: { product: { select: { id: true; title: true; images: true } } };
+  include: {
+    product: {
+      select: {
+        id: true;
+        title: true;
+        images: true;
+        locationCity: true;
+        locationProvince: true;
+        seller: {
+          select: {
+            name: true;
+            storeProfile: { select: { storeName: true } };
+          };
+        };
+      };
+    };
+  };
 }>;
 
 export async function GET(
@@ -61,6 +78,16 @@ export async function GET(
                 id: true,
                 title: true,
                 images: true,
+                locationCity: true,
+                locationProvince: true,
+                seller: {
+                  select: {
+                    name: true,
+                    storeProfile: {
+                      select: { storeName: true },
+                    },
+                  },
+                },
               },
             },
           },
@@ -76,7 +103,7 @@ export async function GET(
     }
 
     if (
-      session.user.role !== "SELLER" &&
+      session.user.role !== "ADMIN" &&
       order.userEmail !== session.user.email
     ) {
       return NextResponse.json(
@@ -85,14 +112,29 @@ export async function GET(
       );
     }
 
+    const firstProduct = order.items[0]?.product;
+    const storeName =
+      firstProduct?.seller?.storeProfile?.storeName ||
+      firstProduct?.seller?.name ||
+      "Toko Bekasin";
+    const deliveryEstimate = estimateDelivery({
+      sellerCity: firstProduct?.locationCity,
+      sellerProvince: firstProduct?.locationProvince,
+      buyerAddress: order.shippingAddress,
+      orderDate: order.createdAt,
+    });
+
     const responseOrder = {
       ...order,
+      storeName,
+      deliveryEstimate,
       totalAmount: order.totalAmount,
       items: order.items.map((item: OrderItemWithProduct) => ({
         ...item,
         price: item.price,
         product: {
-          ...item.product,
+          id: item.product.id,
+          title: item.product.title,
           image: (item.product.images as string[])?.[0] || null,
         },
       })),

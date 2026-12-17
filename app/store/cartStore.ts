@@ -8,11 +8,14 @@ export interface CartItem {
   price: number;
   image: string | null;
   quantity: number;
+  maxStock?: number;
   slug?: string;
   selectedForCheckout?: boolean;
   storeId?: string;
   storeName?: string;
   storeImage?: string;
+  sellerCity?: string;
+  sellerProvince?: string;
 }
 
 interface CartState {
@@ -32,9 +35,12 @@ interface CartState {
     image: string | null;
     slug?: string;
     quantity?: number;
+    maxStock?: number;
     storeId?: string;
     storeName?: string;
     storeImage?: string;
+    sellerCity?: string;
+    sellerProvince?: string;
   }) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -93,21 +99,30 @@ export const useCartStore = create<CartState>()(
         );
         let updatedItems;
         if (existingItem) {
+          const maxStock = product.maxStock ?? existingItem.maxStock;
+          const nextQty = existingItem.quantity + addQty;
+          const clampedQty = maxStock ? Math.min(nextQty, maxStock) : nextQty;
           updatedItems = currentItems.map((item) =>
             item.id === product.id
               ? {
                   ...item,
-                  quantity: item.quantity + addQty,
+                  quantity: clampedQty,
+                  maxStock,
+                  sellerCity: product.sellerCity ?? item.sellerCity,
+                  sellerProvince: product.sellerProvince ?? item.sellerProvince,
                   selectedForCheckout: item.selectedForCheckout !== false,
                 }
               : item
           );
         } else {
+          const clampedQty = product.maxStock
+            ? Math.min(addQty, product.maxStock)
+            : addQty;
           updatedItems = [
             ...currentItems,
             {
               ...product,
-              quantity: addQty,
+              quantity: clampedQty,
               image: product.image || null,
               selectedForCheckout: true,
             },
@@ -146,9 +161,13 @@ export const useCartStore = create<CartState>()(
         if (quantity < 1) {
           updatedItems = get().items.filter((item) => item.id !== productId);
         } else {
-          updatedItems = get().items.map((item) =>
-            item.id === productId ? { ...item, quantity } : item
-          );
+          updatedItems = get().items.map((item) => {
+            if (item.id !== productId) return item;
+            const clamped = item.maxStock
+              ? Math.min(quantity, item.maxStock)
+              : quantity;
+            return { ...item, quantity: clamped };
+          });
         }
         const totals = calculateTotals(updatedItems);
         const selectedTotals = calculateSelectedTotals(updatedItems);

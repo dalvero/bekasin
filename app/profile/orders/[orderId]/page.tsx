@@ -17,6 +17,11 @@ import {
   FiTruck,
   FiXCircle,
 } from "react-icons/fi";
+import {
+  DeliveryEstimate,
+  PAYMENT_LABELS,
+  SHIPPING_LABELS,
+} from "@/lib/orders";
 
 interface OrderItem {
   id: string;
@@ -40,21 +45,75 @@ interface Order {
   shippingCost: number;
   shippingMethod: string;
   paymentMethod: string;
+  storeName?: string;
+  deliveryEstimate?: DeliveryEstimate;
   items: OrderItem[];
 }
 
-const StatusBadge = ({ status }: { status: string }) => {
+const ORDER_STEPS = [
+  { key: "PENDING", label: "Pesanan Dibuat", icon: FiClipboard },
+  { key: "PROCESSING", label: "Diproses", icon: FiPackage },
+  { key: "SHIPPED", label: "Dikirim", icon: FiTruck },
+  { key: "DELIVERED", label: "Terkirim", icon: FiMapPin },
+  { key: "COMPLETED", label: "Selesai", icon: FiCheckCircle },
+] as const;
+
+function getOrderProgressInfo(status: string, paymentMethod?: string) {
+  const normalized = status.toUpperCase();
+  const isCod = (paymentMethod || "").toLowerCase() === "cod";
+
+  const descriptions: Record<string, string> = {
+    PENDING: isCod
+      ? "Pesanan Anda berhasil dibuat dan sedang menunggu konfirmasi dari penjual."
+      : "Pesanan Anda berhasil dibuat. Silakan selesaikan pembayaran untuk melanjutkan.",
+    PAID: "Pembayaran telah diterima. Penjual akan segera memproses pesanan Anda.",
+    PROCESSING: "Pesanan telah disetujui penjual dan sedang dikemas.",
+    SHIPPED: "Pesanan sedang dalam perjalanan menuju alamat pengiriman Anda.",
+    DELIVERED: "Pesanan telah sampai di alamat tujuan.",
+    COMPLETED: "Pesanan telah selesai. Terima kasih telah berbelanja di Bekasin!",
+    CANCELLED: "Pesanan ini telah dibatalkan.",
+    REFUNDED: "Dana untuk pesanan ini telah dikembalikan.",
+  };
+
+  const stepIndexMap: Record<string, number> = {
+    PENDING: 0,
+    PAID: 1,
+    PROCESSING: 1,
+    SHIPPED: 2,
+    DELIVERED: 3,
+    COMPLETED: 4,
+  };
+
+  return {
+    normalized,
+    isCancelledOrRefunded:
+      normalized === "CANCELLED" || normalized === "REFUNDED",
+    stepIndex: stepIndexMap[normalized] ?? 0,
+    description:
+      descriptions[normalized] ||
+      "Status pesanan sedang diperbarui oleh penjual.",
+  };
+}
+
+const StatusBadge = ({
+  status,
+  paymentMethod,
+}: {
+  status: string;
+  paymentMethod?: string;
+}) => {
+  const isCod = (paymentMethod || "").toLowerCase() === "cod";
   const statusInfo: Record<
     string,
     { text: string; icon: React.ReactNode; color: string }
   > = {
     PENDING: {
-      text: "Menunggu Pembayaran",
+      text: isCod ? "Menunggu Konfirmasi" : "Menunggu Pembayaran",
       icon: <FiClipboard className="mr-1 w-3.5 h-3.5" />,
       color: "bg-yellow-100 text-yellow-800",
     },
     PROCESSING: {
-      text: "Diproses",
+      text: "Diproses / Dikemas",
       icon: <FiPackage className="mr-1 w-3.5 h-3.5" />,
       color: "bg-blue-100 text-blue-800",
     },
@@ -195,6 +254,7 @@ export default function OrderDetailPage({
     (sum, item) => sum + item.price * item.quantity,
     0
   );
+  const progress = getOrderProgressInfo(order.status, order.paymentMethod);
 
   return (
     <div className="space-y-4">
@@ -208,8 +268,8 @@ export default function OrderDetailPage({
         </Link>
       </div>
 
-      {/* Header */}
-      <div className="rounded-lg border border-gray-200 p-4">
+      {/* Header & Progress Status */}
+      <div className="rounded-lg border border-gray-200 p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h1 className="text-lg font-bold text-gray-800">Detail Pesanan</h1>
@@ -223,7 +283,73 @@ export default function OrderDetailPage({
               })}
             </p>
           </div>
-          <StatusBadge status={order.status} />
+          <StatusBadge
+            status={order.status}
+            paymentMethod={order.paymentMethod}
+          />
+        </div>
+
+        {/* Keterangan & Stepper Status */}
+        <div
+          className={`rounded-lg p-3.5 border ${
+            progress.isCancelledOrRefunded
+              ? "bg-red-50/60 border-red-200"
+              : "bg-teal-50/40 border-teal-100"
+          }`}
+        >
+          <p
+            className={`text-xs sm:text-sm font-medium ${
+              progress.isCancelledOrRefunded
+                ? "text-red-800"
+                : "text-teal-900"
+            }`}
+          >
+            {progress.description}
+          </p>
+
+          {!progress.isCancelledOrRefunded && (
+            <div className="mt-4 grid grid-cols-5 gap-1">
+              {ORDER_STEPS.map((step, idx) => {
+                const Icon = step.icon;
+                const isDone = idx <= progress.stepIndex;
+                const isCurrent = idx === progress.stepIndex;
+                return (
+                  <div
+                    key={step.key}
+                    className="relative flex flex-col items-center text-center"
+                  >
+                    {idx > 0 && (
+                      <div
+                        className={`absolute top-3.5 right-1/2 w-full h-0.5 -z-0 ${
+                          idx <= progress.stepIndex
+                            ? "bg-teal-600"
+                            : "bg-gray-200"
+                        }`}
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 w-7 h-7 rounded-full flex items-center justify-center border transition-colors ${
+                        isDone
+                          ? "bg-teal-600 border-teal-600 text-white"
+                          : "bg-white border-gray-300 text-gray-400"
+                      } ${isCurrent ? "ring-4 ring-teal-100" : ""}`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <span
+                      className={`mt-1.5 text-[10px] sm:text-xs leading-tight ${
+                        isDone
+                          ? "font-semibold text-teal-800"
+                          : "text-gray-400"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -257,16 +383,37 @@ export default function OrderDetailPage({
               Info Pembayaran & Pengiriman
             </h2>
             <div className="space-y-2 text-xs sm:text-sm">
+              {order.storeName && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Toko Penjual</span>
+                  <span className="font-medium text-gray-800">
+                    {order.storeName}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-gray-500">Metode Pengiriman</span>
-                <span className="font-medium text-gray-800 capitalize">
-                  {order.shippingMethod?.replace("_", " ") || "-"}
+                <span className="font-medium text-gray-800">
+                  {SHIPPING_LABELS[order.shippingMethod] ||
+                    order.shippingMethod?.replace("_", " ") ||
+                    "-"}
                 </span>
               </div>
+              {order.deliveryEstimate && !progress.isCancelledOrRefunded && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Estimasi Pengiriman</span>
+                  <span className="font-medium text-teal-700">
+                    {order.deliveryEstimate.estimatedRange} (
+                    {order.deliveryEstimate.label})
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-gray-500">Metode Pembayaran</span>
-                <span className="font-medium text-gray-800 capitalize">
-                  {order.paymentMethod?.replace("_", " ") || "-"}
+                <span className="font-medium text-gray-800">
+                  {PAYMENT_LABELS[order.paymentMethod] ||
+                    order.paymentMethod?.replace("_", " ") ||
+                    "-"}
                 </span>
               </div>
             </div>

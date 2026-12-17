@@ -1,8 +1,9 @@
 "use client";
 
-import { ChangeEvent } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useCartStore, CartItem } from "@/app/store/cartStore";
 import {
   FiTrash2,
@@ -11,12 +12,23 @@ import {
   FiArrowRight,
   FiLoader,
   FiHome,
+  FiTruck,
 } from "react-icons/fi";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
+import { estimateDelivery } from "@/lib/orders";
+import {
+  LOCATION_CHANGED_EVENT,
+  SelectedLocationPref,
+  readSelectedLocation,
+} from "@/lib/locationPreference";
 
 export default function CartPage() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const [selectedLocation, setSelectedLocation] =
+    useState<SelectedLocationPref | null>(null);
   const items = useCartStore((state) => state.items);
   const selectedItemCount = useCartStore((state) => state.selectedItemCount);
   const selectedTotalPrice = useCartStore((state) => state.selectedTotalPrice);
@@ -29,6 +41,19 @@ export default function CartPage() {
   const clearCart = useCartStore((state) => state.clearCart);
 
   const isHydrated = useCartStore((state) => state.isHydrated);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    setSelectedLocation(readSelectedLocation(userId));
+    const onLocationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<SelectedLocationPref | null>).detail;
+      setSelectedLocation(detail ?? readSelectedLocation(userId));
+    };
+    window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    return () => {
+      window.removeEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    };
+  }, [session?.user?.id]);
 
   // Kelompokkan item per toko
   const groupedItems = isHydrated
@@ -78,6 +103,7 @@ export default function CartPage() {
   };
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
+    const targetItem = items.find((i) => i.id === productId);
     if (newQuantity < 1) {
       toast(
         (t) => (
@@ -103,6 +129,9 @@ export default function CartPage() {
         ),
         { duration: 5000 }
       );
+    } else if (targetItem?.maxStock && newQuantity > targetItem.maxStock) {
+      updateQuantity(productId, targetItem.maxStock);
+      toast.error(`Maksimal stok tersedia hanya ${targetItem.maxStock}.`);
     } else {
       updateQuantity(productId, newQuantity);
       toast.success("Kuantitas item diperbarui.");
@@ -169,8 +198,24 @@ export default function CartPage() {
     );
   };
 
-  const shippingCost = selectedItemCount > 0 ? 0 : 0;
+  const shippingCost = 0;
   const grandTotal = selectedTotalPrice + shippingCost;
+
+  const selectedCheckoutItems = isHydrated
+    ? items.filter((item) => item.selectedForCheckout !== false)
+    : [];
+  const selectedStoreIds = Array.from(
+    new Set(selectedCheckoutItems.map((item) => item.storeId || "unknown"))
+  );
+  const hasMultipleStoresSelected = selectedStoreIds.length > 1;
+  const selectedStoreInfo =
+    selectedStoreIds.length === 1
+      ? {
+          storeId: selectedStoreIds[0],
+          storeName:
+            selectedCheckoutItems[0].storeName || "Toko Tidak Diketahui",
+        }
+      : null;
 
   const handleCheckout = () => {
     const itemsToCheckout = getCheckoutItems();
@@ -179,9 +224,8 @@ export default function CartPage() {
       return;
     }
 
-    // Pastikan semua item dipilih dari toko yang sama
     const selectedStores = [
-      ...new Set(itemsToCheckout.map((item) => item.storeId)),
+      ...new Set(itemsToCheckout.map((item) => item.storeId || "unknown")),
     ];
     if (selectedStores.length > 1) {
       toast.error(
@@ -192,26 +236,13 @@ export default function CartPage() {
 
     try {
       localStorage.setItem("checkoutItems", JSON.stringify(itemsToCheckout));
+      startNavigationProgress();
       router.push("/checkout");
     } catch (e) {
       console.error("Error saving checkout items to localStorage:", e);
       toast.error("Gagal melanjutkan ke checkout. Coba lagi.");
     }
   };
-
-  // Ambil info toko terpilih untuk ringkasan
-  const getSelectedStoreInfo = () => {
-    const checkoutItems = items.filter(
-      (item) => item.selectedForCheckout !== false
-    );
-    if (checkoutItems.length === 0) return null;
-
-    const storeId = checkoutItems[0].storeId || "unknown";
-    const storeName = checkoutItems[0].storeName || "Toko Tidak Diketahui";
-    return { storeId, storeName };
-  };
-
-  const selectedStoreInfo = getSelectedStoreInfo();
 
   if (!isHydrated) {
     return (
@@ -223,9 +254,9 @@ export default function CartPage() {
   }
 
   return (
-    <div className="bg-gray-50 min-h-screen py-4 sm:py-8 lg:py-12 pt-24">
+    <div className="bg-gray-50 min-h-screen w-full pt-5 pb-12">
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800 mb-6 sm:mb-8 flex items-center">
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900 mb-5 flex items-center">
           <span className="truncate">Keranjang Belanja Anda</span>
         </h1>
 
@@ -436,17 +467,21 @@ export default function CartPage() {
                                         handleQuantityChange(item.id, 1);
                                     }}
                                     min="1"
-                                    className="w-12 text-center border-none focus:ring-0 text-sm py-1"
+                                    max={item.maxStock}
+                                    className="w-12 text-center border-none focus:outline-none text-sm py-1"
                                   />
                                   <button
                                     type="button"
+                                    disabled={Boolean(
+                                      item.maxStock && item.quantity >= item.maxStock
+                                    )}
                                     onClick={() =>
                                       handleQuantityChange(
                                         item.id,
                                         item.quantity + 1
                                       )
                                     }
-                                    className="px-2 py-1 text-gray-600 hover:bg-gray-100 rounded-r-md"
+                                    className="px-2 py-1 text-gray-600 hover:bg-gray-100 rounded-r-md disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <FiPlus size={12} />
                                   </button>
@@ -486,20 +521,29 @@ export default function CartPage() {
                   Ringkasan Belanja
                 </h2>
 
-                {/* Info Toko Terpilih */}
-                {selectedStoreInfo && (
-                  <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                {/* Info Toko Terpilih / Peringatan Multi-Toko */}
+                {hasMultipleStoresSelected ? (
+                  <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                    <p className="text-xs font-semibold text-amber-800">
+                      {selectedStoreIds.length} toko dipilih sekaligus
+                    </p>
+                    <p className="text-xs text-amber-700 mt-0.5">
+                      Checkout hanya bisa dilakukan untuk satu toko dalam satu waktu. Hapus centang toko lain terlebih dahulu.
+                    </p>
+                  </div>
+                ) : selectedStoreInfo ? (
+                  <div className="mt-4 p-3 bg-teal-50 rounded-lg border border-teal-100">
                     <div className="flex items-center">
-                      <FiHome className="h-4 w-4 text-blue-600 mr-2" />
-                      <span className="text-sm font-medium text-blue-800">
+                      <FiHome className="h-4 w-4 text-teal-600 mr-2" />
+                      <span className="text-sm font-medium text-teal-800">
                         {selectedStoreInfo.storeName}
                       </span>
                     </div>
-                    <p className="text-xs text-blue-600 mt-1">
+                    <p className="text-xs text-teal-600 mt-1">
                       Checkout dari toko ini saja
                     </p>
                   </div>
-                )}
+                ) : null}
 
                 <dl className="mt-6 space-y-4">
                   <div className="flex items-center justify-between">
@@ -518,6 +562,34 @@ export default function CartPage() {
                       Rp {shippingCost.toLocaleString("id-ID")}
                     </dd>
                   </div>
+                  {!hasMultipleStoresSelected && selectedStoreInfo && (() => {
+                    const firstSelected = items.find(
+                      (i) => i.selectedForCheckout !== false
+                    );
+                    const est = estimateDelivery({
+                      sellerCity: firstSelected?.sellerCity || "Kota Malang",
+                      sellerProvince:
+                        firstSelected?.sellerProvince || "Jawa Timur",
+                      buyerAddress: selectedLocation
+                        ? [
+                            selectedLocation.city,
+                            selectedLocation.province,
+                            selectedLocation.label,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")
+                        : "",
+                    });
+                    return (
+                      <div className="flex items-center justify-between text-xs text-teal-700 bg-teal-50/70 border border-teal-100 rounded-lg px-3 py-2">
+                        <span className="inline-flex items-center gap-1.5 font-medium">
+                          <FiTruck className="w-3.5 h-3.5 text-teal-600" />
+                          {est.estimatedRange}
+                        </span>
+                        <span className="font-semibold">{est.label}</span>
+                      </div>
+                    );
+                  })()}
                   <div className="border-t border-gray-200 pt-4 flex items-center justify-between">
                     <dt className="text-base font-semibold text-gray-900">
                       Total
@@ -530,8 +602,8 @@ export default function CartPage() {
                 <div className="mt-6 sm:mt-8">
                   <button
                     onClick={handleCheckout}
-                    disabled={selectedItemCount === 0}
-                    className="w-full bg-teal-600 border border-transparent rounded-md shadow-sm py-3 px-4 text-base font-medium text-white hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-50 focus:ring-teal-500 flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
+                    disabled={selectedItemCount === 0 || hasMultipleStoresSelected}
+                    className="w-full bg-teal-600 border border-transparent rounded-lg shadow-xs py-3 px-4 text-sm font-semibold text-white hover:bg-teal-700 focus:outline-none flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Lanjut ke Checkout ({selectedItemCount} item)
                     <FiArrowRight className="ml-2 h-5 w-5" />

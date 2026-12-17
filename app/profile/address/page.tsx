@@ -9,9 +9,11 @@ import {
   FiHome,
   FiMapPin,
   FiLoader,
+  FiArrowLeft,
 } from "react-icons/fi";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import RegionSelectFields from "@/app/components/address/RegionSelectFields";
 import { toast } from "react-hot-toast";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 
@@ -215,24 +217,138 @@ export default function AddressesPage() {
         <div>
           <h1 className="text-lg font-bold text-gray-800 flex items-center">
             <FiMapPin className="mr-2 text-teal-600 w-4 h-4" />
-            Daftar Alamat
+            {showModal
+              ? isEditMode
+                ? "Edit Alamat"
+                : "Tambah Alamat Baru"
+              : "Daftar Alamat"}
           </h1>
           <p className="text-xs text-gray-500">
-            Kelola alamat pengiriman Anda
+            {showModal
+              ? "Lengkapi detail alamat pengiriman Anda"
+              : "Kelola alamat pengiriman Anda"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openModalForAdd}
-          className="cursor-pointer inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-medium py-1.5 px-3 rounded-lg text-xs sm:text-sm transition-colors"
-        >
-          <FiPlusCircle className="w-4 h-4" />
-          <span className="hidden sm:inline">Tambah Alamat</span>
-          <span className="sm:hidden">Tambah</span>
-        </button>
+        {showModal ? (
+          <button
+            type="button"
+            onClick={() => setShowModal(false)}
+            className="cursor-pointer inline-flex items-center gap-1.5 text-gray-700 bg-gray-100 hover:bg-gray-200 font-medium py-1.5 px-3 rounded-lg text-xs sm:text-sm transition-colors"
+          >
+            <FiArrowLeft className="w-4 h-4" />
+            <span>Kembali</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openModalForAdd}
+            className="cursor-pointer inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-medium py-1.5 px-3 rounded-lg text-xs sm:text-sm transition-colors"
+          >
+            <FiPlusCircle className="w-4 h-4" />
+            <span className="hidden sm:inline">Tambah Alamat</span>
+            <span className="sm:hidden">Tambah</span>
+          </button>
+        )}
       </div>
 
-      {addresses.length === 0 ? (
+      {showModal ? (
+        <form onSubmit={handleSubmitAddress} className="space-y-4">
+          <div>
+            <label
+              htmlFor="label"
+              className="block text-xs font-medium text-gray-700 mb-1"
+            >
+              Label Alamat
+            </label>
+            <input
+              type="text"
+              name="label"
+              id="label"
+              defaultValue={editingAddress.label}
+              placeholder="Contoh: Rumah, Kantor"
+              required
+              className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 text-sm px-2.5 py-1.5 bg-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="recipientName"
+                className="block text-xs font-medium text-gray-700 mb-1"
+              >
+                Nama Penerima
+              </label>
+              <input
+                type="text"
+                name="recipientName"
+                id="recipientName"
+                defaultValue={editingAddress.recipientName}
+                required
+                className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 text-sm px-2.5 py-1.5 bg-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="phoneNumber"
+                className="block text-xs font-medium text-gray-700 mb-1"
+              >
+                Nomor Telepon
+              </label>
+              <input
+                type="tel"
+                name="phoneNumber"
+                id="phoneNumber"
+                defaultValue={editingAddress.phoneNumber}
+                required
+                className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 text-sm px-2.5 py-1.5 bg-white"
+              />
+            </div>
+          </div>
+
+          <RegionSelectFields
+            idPrefix="profile-addr"
+            compact
+            defaultProvince={editingAddress.province}
+            defaultCity={editingAddress.city}
+            defaultPostalCode={editingAddress.postalCode}
+          />
+
+          <div>
+            <label
+              htmlFor="fullAddress"
+              className="block text-xs font-medium text-gray-700 mb-1"
+            >
+              Alamat Lengkap
+            </label>
+            <textarea
+              name="fullAddress"
+              id="fullAddress"
+              rows={3}
+              defaultValue={editingAddress.fullAddress}
+              placeholder="Nama Jalan, Nomor Rumah, RT/RW, Kelurahan"
+              required
+              className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 text-sm px-2.5 py-1.5 bg-white resize-none"
+            ></textarea>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setShowModal(false)}
+              className="cursor-pointer px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="cursor-pointer px-4 py-2 text-xs sm:text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg"
+            >
+              {isEditMode ? "Simpan Perubahan" : "Simpan Alamat"}
+            </button>
+          </div>
+        </form>
+      ) : addresses.length === 0 ? (
         <div className="text-center py-10 rounded-lg border border-dashed border-gray-200">
           <FiMapPin className="mx-auto h-9 w-9 text-gray-300" />
           <p className="mt-2 text-xs sm:text-sm text-gray-500">
@@ -303,162 +419,6 @@ export default function AddressesPage() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Modal Tambah/Edit Alamat */}
-      {showModal && (
-        <div
-          className="fixed inset-0 bg-black/30 flex items-center justify-center z-[1000] p-4"
-          onClick={() => setShowModal(false)}
-        >
-          <div
-            className="bg-white p-5 rounded-xl shadow-xl w-full max-w-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-base font-semibold text-gray-800 mb-3">
-              {isEditMode ? "Edit Alamat" : "Tambah Alamat Baru"}
-            </h2>
-            <form onSubmit={handleSubmitAddress} className="space-y-3">
-              <div>
-                <label
-                  htmlFor="label"
-                  className="block text-xs font-medium text-gray-700 mb-1"
-                >
-                  Label Alamat
-                </label>
-                <input
-                  type="text"
-                  name="label"
-                  id="label"
-                  defaultValue={editingAddress.label}
-                  placeholder="Contoh: Rumah, Kantor"
-                  required
-                  className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="recipientName"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Nama Penerima
-                  </label>
-                  <input
-                    type="text"
-                    name="recipientName"
-                    id="recipientName"
-                    defaultValue={editingAddress.recipientName}
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="phoneNumber"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Nomor Telepon
-                  </label>
-                  <input
-                    type="tel"
-                    name="phoneNumber"
-                    id="phoneNumber"
-                    defaultValue={editingAddress.phoneNumber}
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="fullAddress"
-                  className="block text-xs font-medium text-gray-700 mb-1"
-                >
-                  Alamat Lengkap
-                </label>
-                <textarea
-                  name="fullAddress"
-                  id="fullAddress"
-                  rows={2}
-                  defaultValue={editingAddress.fullAddress}
-                  placeholder="Nama Jalan, Nomor Rumah, RT/RW, Kelurahan"
-                  required
-                  className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white resize-none"
-                ></textarea>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label
-                    htmlFor="city"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Kota/Kabupaten
-                  </label>
-                  <input
-                    type="text"
-                    name="city"
-                    id="city"
-                    defaultValue={editingAddress.city}
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="province"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Provinsi
-                  </label>
-                  <input
-                    type="text"
-                    name="province"
-                    id="province"
-                    defaultValue={editingAddress.province}
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="postalCode"
-                    className="block text-xs font-medium text-gray-700 mb-1"
-                  >
-                    Kode Pos
-                  </label>
-                  <input
-                    type="text"
-                    name="postalCode"
-                    id="postalCode"
-                    defaultValue={editingAddress.postalCode}
-                    required
-                    className="w-full border border-gray-300 rounded-md focus:outline-none focus:border-teal-500 text-sm px-2.5 py-1.5 bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="cursor-pointer px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="cursor-pointer px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-md"
-                >
-                  {isEditMode ? "Simpan Perubahan" : "Tambah Alamat"}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
     </div>

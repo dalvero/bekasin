@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
@@ -22,8 +22,15 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import LoginPopup from "@/app/components/LoginPopup";
 import { useCartStore } from "@/app/store/cartStore";
+import { useProfileCacheStore } from "@/app/store/profileCacheStore";
+import {
+  LOCATION_CHANGED_EVENT,
+  SelectedLocationPref,
+  readSelectedLocation,
+  saveSelectedLocation,
+} from "@/lib/locationPreference";
 import CartDropdown from "./CartDropdown";
-import LocationModal from "./LocationModal";
+import LocationModal, { SavedAddress } from "./LocationModal";
 
 const MAIN_NAV_ITEMS = [
   { name: "Home", href: "/" },
@@ -50,16 +57,95 @@ const Navbar = () => {
     useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isAppPromoOpen, setIsAppPromoOpen] = useState(false);
-  const [userLocation, setUserLocation] = useState<string | null>(null);
+  const [selectedLocation, setSelectedLocation] =
+    useState<SelectedLocationPref | null>(null);
 
   const itemCount = useCartStore((state) => state.itemCount);
   const isHydrated = useCartStore((state) => state.isHydrated);
+  const getProfileCache = useProfileCacheStore((s) => s.getEntry);
+  const setProfileCache = useProfileCacheStore((s) => s.setEntry);
+
+  useEffect(() => {
+    if (status === "loading") return;
+    const userId = session?.user?.id;
+    const stored = readSelectedLocation(userId);
+    setSelectedLocation(stored);
+
+    if (!userId) return;
+
+    let cancelled = false;
+    const applyFromAddresses = (list: SavedAddress[]) => {
+      if (cancelled || list.length === 0) return;
+      if (stored?.addressId) {
+        const matched = list.find((a) => a.id === stored.addressId);
+        if (matched) {
+          setSelectedLocation({
+            addressId: matched.id,
+            label: `${matched.label} - ${matched.city}`,
+            city: matched.city,
+          });
+          return;
+        }
+      } else if (stored?.label) {
+        return;
+      }
+      const primary = list.find((a) => a.isPrimary) || list[0];
+      setSelectedLocation({
+        addressId: primary.id,
+        label: `${primary.label} - ${primary.city}`,
+        city: primary.city,
+      });
+    };
+
+    const cached = getProfileCache<SavedAddress[]>(userId, "addresses");
+    if (cached) {
+      applyFromAddresses(cached);
+      return;
+    }
+
+    (async () => {
+      try {
+        const res = await fetch("/api/profile/addresses");
+        if (!res.ok) return;
+        const data = await res.json();
+        const list: SavedAddress[] = Array.isArray(data.addresses)
+          ? data.addresses
+          : [];
+        setProfileCache<SavedAddress[]>(userId, "addresses", list);
+        applyFromAddresses(list);
+      } catch {
+        // Biarkan fallback ke pilihan lokal / default
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id, status, getProfileCache, setProfileCache]);
+
+  useEffect(() => {
+    const onLocationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<SelectedLocationPref | null>).detail;
+      setSelectedLocation(detail ?? readSelectedLocation(session?.user?.id));
+    };
+    window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    return () => {
+      window.removeEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    };
+  }, [session?.user?.id]);
+
+  const handleSelectLocation = (pref: SelectedLocationPref) => {
+    setSelectedLocation(pref);
+    saveSelectedLocation(session?.user?.id, pref);
+  };
 
   const closeProfileDropdown = () => setIsProfileDropdownOpen(false);
 
   const handleSignOut = async () => {
     closeProfileDropdown();
     setIsMobileMenuOpen(false);
+    setSelectedLocation(null);
+    useProfileCacheStore.getState().clear();
     await signOut({ callbackUrl: "/" });
   };
 
@@ -376,7 +462,7 @@ const Navbar = () => {
                 className="w-3.5 h-3.5 text-teal-600"
               />
               <span className="font-medium">
-                {userLocation || "Pilih Lokasi Pengiriman"}
+                {selectedLocation?.label || "Pilih Lokasi Pengiriman"}
               </span>
             </button>
           </div>
@@ -419,7 +505,9 @@ const Navbar = () => {
                     icon={faMapMarkerAlt}
                     className="w-4 h-4 text-teal-600"
                   />
-                  <span>{userLocation || "Pilih Lokasi Pengiriman"}</span>
+                  <span>
+                    {selectedLocation?.label || "Pilih Lokasi Pengiriman"}
+                  </span>
                 </button>
               </div>
 
@@ -501,12 +589,13 @@ const Navbar = () => {
         isOpen={isLocationModalOpen}
         isLoggedIn={Boolean(session)}
         userId={session?.user?.id}
+        selectedAddressId={selectedLocation?.addressId}
         onClose={() => setIsLocationModalOpen(false)}
         onOpenLogin={() => {
           setIsLocationModalOpen(false);
           openLoginPopup();
         }}
-        onSelectLocation={setUserLocation}
+        onSelectLocation={handleSelectLocation}
       />
 
       <LoginPopup

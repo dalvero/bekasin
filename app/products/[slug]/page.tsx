@@ -1,8 +1,9 @@
 // app/products/[slug]/page.tsx
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
 import { FiChevronRight, FiMapPin, FiTruck } from "react-icons/fi";
@@ -10,6 +11,12 @@ import { toast } from "react-hot-toast";
 
 import type { ProductData } from "@/types";
 import type { ProductCatalogItem } from "@/types/product";
+import { estimateDelivery } from "@/lib/orders";
+import {
+  LOCATION_CHANGED_EVENT,
+  SelectedLocationPref,
+  readSelectedLocation,
+} from "@/lib/locationPreference";
 
 // Impor Komponen
 import ProductImageGallery from "@/app/products/[slug]/components/ProductImageGallery";
@@ -58,10 +65,13 @@ const SkeletonDetail = () => (
 export default function ProductDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
+  const { data: session } = useSession();
   const addToCart = useCartStore((state) => state.addToCart);
 
   const [product, setProduct] = useState<ProductData | null>(null);
   const [recommendations, setRecommendations] = useState<ProductCatalogItem[]>([]);
+  const [selectedLocation, setSelectedLocation] =
+    useState<SelectedLocationPref | null>(null);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -205,6 +215,38 @@ export default function ProductDetailPage() {
 
   const handleQuantityChange = (newQuantity: number) => setQuantity(newQuantity);
 
+  useEffect(() => {
+    const userId = session?.user?.id;
+    setSelectedLocation(readSelectedLocation(userId));
+
+    const onLocationChanged = (e: Event) => {
+      const detail = (e as CustomEvent<SelectedLocationPref | null>).detail;
+      setSelectedLocation(detail ?? readSelectedLocation(userId));
+    };
+    window.addEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    return () => {
+      window.removeEventListener(LOCATION_CHANGED_EVENT, onLocationChanged);
+    };
+  }, [session?.user?.id]);
+
+  const deliveryEstimate = useMemo(() => {
+    if (!product) return null;
+    const buyerAddress = selectedLocation
+      ? [
+          selectedLocation.city,
+          selectedLocation.province,
+          selectedLocation.label,
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : "";
+    return estimateDelivery({
+      sellerCity: product.locationCity || product.store?.locationCity,
+      sellerProvince: product.locationProvince,
+      buyerAddress,
+    });
+  }, [product, selectedLocation]);
+
   const handleAddToCart = () => {
     if (!product) return;
     addToCart({
@@ -214,9 +256,12 @@ export default function ProductDetailPage() {
       image: product.images?.[0]?.url || null,
       slug: product.slug,
       quantity,
+      maxStock: product.stock,
       storeId: product.store?.id,
       storeName: product.store?.name,
       storeImage: product.store?.logoUrl,
+      sellerCity: product.locationCity || product.store?.locationCity || undefined,
+      sellerProvince: product.locationProvince || undefined,
     });
     toast.success("Produk berhasil ditambahkan ke keranjang!");
   };
@@ -378,13 +423,22 @@ export default function ProductDetailPage() {
                       </strong>
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <FiTruck className="w-4 h-4 text-gray-500 shrink-0" />
-                    <span>
-                      {product.meetupAvailable
-                        ? "Tersedia Meetup / COD & Pengiriman Reguler"
-                        : "Pengiriman Ekspedisi Reguler"}
-                    </span>
+                  <div className="flex items-start gap-2 text-gray-600">
+                    <FiTruck className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <p className="text-gray-800 font-medium">
+                        {deliveryEstimate
+                          ? `${deliveryEstimate.estimatedRange} (${deliveryEstimate.label})`
+                          : "Estimasi pengiriman tersedia saat checkout"}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {selectedLocation
+                          ? `Tujuan: ${selectedLocation.label}`
+                          : product.meetupAvailable
+                            ? "Antar Langsung / COD · Pilih lokasi di navbar untuk estimasi lebih akurat"
+                            : "Pilih lokasi di navbar untuk estimasi lebih akurat"}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -415,6 +469,7 @@ export default function ProductDetailPage() {
               quantity={quantity}
               onQuantityChange={handleQuantityChange}
               onAddToCart={handleAddToCart}
+              deliveryEstimate={deliveryEstimate}
             />
           </div>
         </div>

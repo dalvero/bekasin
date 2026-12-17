@@ -15,6 +15,7 @@ import {
 } from "react-icons/fi";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import RegionSelectFields from "@/app/components/address/RegionSelectFields";
 
 interface Address {
   id: string;
@@ -394,6 +395,13 @@ export default function AddressesPage() {
                   className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 text-sm p-2 bg-white"
                 />
               </div>
+              <RegionSelectFields
+                idPrefix="edit-addr"
+                compact
+                defaultProvince={editingAddress.province}
+                defaultCity={editingAddress.city}
+                defaultPostalCode={editingAddress.postalCode}
+              />
               <div>
                 <label
                   htmlFor="fullAddress"
@@ -408,58 +416,8 @@ export default function AddressesPage() {
                   defaultValue={editingAddress.fullAddress}
                   placeholder="Nama Jalan, Nomor Rumah, RT/RW, Kelurahan"
                   required
-                  className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 text-sm p-2 bg-white"
+                  className="w-full border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 text-sm p-2 bg-white"
                 ></textarea>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                <div>
-                  <label
-                    htmlFor="city"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Kota/Kabupaten
-                  </label>
-                  <input
-                    type="text"
-                    name="city"
-                    id="city"
-                    defaultValue={editingAddress.city}
-                    required
-                    className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 text-sm p-2 bg-white"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="province"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Provinsi
-                  </label>
-                  <input
-                    type="text"
-                    name="province"
-                    id="province"
-                    defaultValue={editingAddress.province}
-                    required
-                    className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 text-sm p-2 bg-white"
-                  />
-                </div>
-                <div className="sm:col-span-2 lg:col-span-1">
-                  <label
-                    htmlFor="postalCode"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Kode Pos
-                  </label>
-                  <input
-                    type="text"
-                    name="postalCode"
-                    id="postalCode"
-                    defaultValue={editingAddress.postalCode}
-                    required
-                    className="w-full border border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500 text-sm p-2 bg-white"
-                  />
-                </div>
               </div>
               <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 mt-6 pt-4 border-t">
                 <button

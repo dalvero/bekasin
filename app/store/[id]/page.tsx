@@ -3,9 +3,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import {
-  FaUserPlus,
-  FaUserMinus,
   FaMapMarkerAlt,
   FaStore,
   FaStar,
@@ -38,6 +37,7 @@ export interface ProductItem {
   slug?: string;
   condition?: string;
   category?: string;
+  locationCity?: string | null;
   sellerInfo?: {
     name: string;
   };
@@ -85,14 +85,13 @@ export interface StoreDataFromAPI {
 }
 
 export default function StorePage({ params }: { params: { id: string } }) {
+  const { data: session } = useSession();
   const [storeData, setStoreData] = useState<StoreDataFromAPI | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [productsForDisplay, setProductsForDisplay] = useState<ProductItem[]>(
     []
   );
-
-  const [isFollowingStore, setIsFollowingStore] = useState(false);
-  const [isTogglingFollow, setIsTogglingFollow] = useState(false);
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [openOfferAccordionItems, setOpenOfferAccordionItems] = useState<
     Record<string, boolean>
@@ -158,6 +157,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
             slug: apiProduct.slug,
             condition: apiProduct.condition,
             category: apiProduct.category,
+            locationCity: rawDataFromService.locationCity,
             sellerInfo: {
               name: rawDataFromService.storeName,
             },
@@ -189,27 +189,26 @@ export default function StorePage({ params }: { params: { id: string } }) {
     fetchStoreData();
   }, [params.id]);
 
-  const toggleFollow = async () => {
-    if (isTogglingFollow || !storeData) return;
-    setIsTogglingFollow(true);
-    try {
-      const storeOrSellerId = storeData.id;
-
-      if (isFollowingStore) {
-        await storeService.unfollowStore(storeOrSellerId);
-        toast.success(`Berhenti mengikuti ${storeData.storeName}`);
-      } else {
-        await storeService.followStore(storeOrSellerId);
-        toast.success(`Mengikuti ${storeData.storeName}`);
-      }
-      setIsFollowingStore(!isFollowingStore);
-    } catch (error) {
-      console.error("Error toggling follow:", error);
-      toast.error("Gagal mengubah status mengikuti");
-    } finally {
-      setIsTogglingFollow(false);
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setWishlistIds(new Set());
+      return;
     }
-  };
+    let cancelled = false;
+    fetch("/api/wishlist")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const items: { productId: string }[] = Array.isArray(data.wishlist)
+          ? data.wishlist
+          : [];
+        setWishlistIds(new Set(items.map((w) => w.productId)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
 
   const shareStore = (platform: string) => {
     if (!storeData) return;
@@ -257,10 +256,10 @@ export default function StorePage({ params }: { params: { id: string } }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center bg-gray-100 py-10">
+      <div className="w-full min-h-[70vh] flex items-center justify-center bg-white py-10">
         <div className="text-center">
-          <FiLoader className="w-12 h-12 animate-spin text-teal-600 mx-auto" />
-          <p className="mt-3 text-gray-700 text-lg">Memuat data toko...</p>
+          <FiLoader className="w-9 h-9 animate-spin text-teal-600 mx-auto" />
+          <p className="mt-3 text-gray-600 text-sm">Memuat data toko...</p>
         </div>
       </div>
     );
@@ -268,13 +267,13 @@ export default function StorePage({ params }: { params: { id: string } }) {
 
   if (!storeData) {
     return (
-      <div className="min-h-screen pt-24 flex items-center justify-center bg-gray-100 py-10">
-        <div className="text-center p-8 bg-white rounded-lg shadow-xl max-w-md">
+      <div className="w-full min-h-[70vh] flex items-center justify-center bg-white py-10 px-4">
+        <div className="text-center p-8 bg-white rounded-xl border border-gray-100 shadow-sm max-w-md w-full">
           <FaStore className="mx-auto text-5xl text-gray-400 mb-4" />
-          <h2 className="text-2xl font-semibold text-gray-800 mb-2">
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">
             Toko Tidak Ditemukan
           </h2>
-          <p className="text-gray-600">
+          <p className="text-sm text-gray-600">
             Maaf, kami tidak dapat menemukan informasi untuk toko ini. Silakan
             cek kembali atau coba toko lain.
           </p>
@@ -284,7 +283,7 @@ export default function StorePage({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="min-h-screen bg-white pt-24 pb-8">
+    <div className="w-full min-h-screen bg-white pt-6 pb-8">
       <div className="w-full max-w-[1200px] mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8">
         {/* Bagian Header */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
@@ -498,14 +497,6 @@ export default function StorePage({ params }: { params: { id: string } }) {
           </div>
         )}
 
-        {(!storeData.storeOffers || storeData.storeOffers.length === 0) &&
-          !isLoading && (
-            <div className="bg-white rounded-xl shadow-lg p-6 text-center text-gray-500">
-              <FiPackage className="mx-auto text-3xl text-gray-400 mb-3" />
-              Toko ini belum memiliki penawaran material.
-            </div>
-          )}
-
         {/* Bagian Produk */}
         <div className="bg-white rounded-xl overflow-hidden">
           <div className="p-4 sm:p-6">
@@ -515,10 +506,12 @@ export default function StorePage({ params }: { params: { id: string } }) {
             </h2>
             {productsForDisplay && productsForDisplay.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
-                {productsForDisplay.map((productItem) => (
+                {productsForDisplay.map((productItem, idx) => (
                   <StoreDisplayProductCard
                     key={productItem.id}
                     product={productItem}
+                    index={idx}
+                    initialInWishlist={wishlistIds.has(productItem.id)}
                   />
                 ))}
               </div>

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { OrderStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getAuthSession } from "@/lib/auth";
-import { computeOrderPricing } from "@/lib/orders";
+import { computeOrderPricing, generateReadableOrderId } from "@/lib/orders";
 import { z } from "zod";
 
 const orderItemSchema = z.object({
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       });
 
       // Ongkir dihitung di server (saat ini COD/pengiriman langsung gratis = 0)
-      const pricing = computeOrderPricing(items, dbProducts, 0);
+      const pricing = computeOrderPricing(items, dbProducts, 0, session.user.id);
 
       if (pricing.sellerIds.length > 1) {
         throw new Error(
@@ -118,6 +118,7 @@ export async function POST(request: NextRequest) {
 
       const order = await tx.order.create({
         data: {
+          id: generateReadableOrderId(),
           userEmail: session.user.email!,
           totalAmount: pricing.totalAmount,
           status: OrderStatus.PENDING,
@@ -157,6 +158,7 @@ export async function POST(request: NextRequest) {
       errorMessage.includes("Stok") ||
       errorMessage.includes("tidak tersedia") ||
       errorMessage.includes("satu toko") ||
+      errorMessage.includes("toko Anda sendiri") ||
       errorMessage.includes("Minimal") ||
       errorMessage.includes("Jumlah item")
     ) {

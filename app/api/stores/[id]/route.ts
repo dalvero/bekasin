@@ -218,9 +218,16 @@ export async function GET(
       where: { sellerId: userId },
     });
     const totalPublishedProductsCount = productsForFrontend.length; // Sudah difilter isPublished
-    const totalSoldProductsCount = await prisma.product.count({
-      where: { sellerId: userId, isSold: true, isPublished: true },
+    const soldItemsAggregate = await prisma.orderItem.aggregate({
+      where: {
+        product: { sellerId: userId },
+        order: {
+          status: { notIn: ["CANCELLED", "REFUNDED"] },
+        },
+      },
+      _sum: { quantity: true },
     });
+    const totalSoldProductsCount = soldItemsAggregate._sum.quantity ?? 0;
 
     // Hitung rata-rata rating toko dari semua review produk yang DIPUBLIKASIKAN
     // Kita bisa gunakan produk yang sudah di-fetch (productsForFrontend)

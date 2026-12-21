@@ -26,7 +26,7 @@ export interface StoreData {
   }[];
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 export const storeService = {
   async getStoreById(id: string): Promise<StoreData> {

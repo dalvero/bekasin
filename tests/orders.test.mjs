@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeOrderPricing, estimateDelivery } from "../lib/orders.ts";
+import {
+  canSellerTransitionStatus,
+  computeOrderPricing,
+  derivePaymentStatus,
+  estimateDelivery,
+  formatOrderId,
+  generateReadableOrderId,
+} from "../lib/orders.ts";
 
 const sampleProducts = [
   {
@@ -128,4 +135,47 @@ test("estimateDelivery returns 1 day for same city, 1-2 days for same province, 
   assert.equal(diffProvince.minDays, 2);
   assert.equal(diffProvince.maxDays, 5);
   assert.equal(diffProvince.label, "2-5 hari");
+});
+
+test("derivePaymentStatus distinguishes COD vs non-COD across order lifecycle", () => {
+  assert.equal(derivePaymentStatus("PENDING", "cod").code, "UNPAID");
+  assert.equal(derivePaymentStatus("SHIPPED", "cod").code, "UNPAID");
+  assert.equal(derivePaymentStatus("DELIVERED", "cod").code, "PAID");
+  assert.equal(derivePaymentStatus("COMPLETED", "cod").code, "PAID");
+  assert.equal(derivePaymentStatus("CANCELLED", "cod").code, "CANCELLED");
+
+  assert.equal(derivePaymentStatus("PENDING", "bank_transfer").code, "PENDING");
+  assert.equal(derivePaymentStatus("PROCESSING", "bank_transfer").code, "PAID");
+});
+
+test("canSellerTransitionStatus enforces sequential seller fulfillment transitions", () => {
+  assert.equal(canSellerTransitionStatus("PENDING", "PROCESSING"), true);
+  assert.equal(canSellerTransitionStatus("PENDING", "CANCELLED"), true);
+  assert.equal(canSellerTransitionStatus("PENDING", "COMPLETED"), false);
+  assert.equal(canSellerTransitionStatus("PROCESSING", "SHIPPED"), true);
+  assert.equal(canSellerTransitionStatus("SHIPPED", "DELIVERED"), true);
+  assert.equal(canSellerTransitionStatus("DELIVERED", "COMPLETED"), true);
+  assert.equal(canSellerTransitionStatus("COMPLETED", "CANCELLED"), false);
+  assert.equal(canSellerTransitionStatus("CANCELLED", "PROCESSING"), false);
+});
+
+test("computeOrderPricing rejects self-purchase when buyerUserId matches sellerId", () => {
+  assert.throws(
+    () =>
+      computeOrderPricing(
+        [{ productId: "prod-1", quantity: 1 }],
+        sampleProducts,
+        0,
+        "seller-a"
+      ),
+    /milik toko Anda sendiri/
+  );
+});
+
+test("generateReadableOrderId and formatOrderId produce readable BKS-YYYYMMDD-XXXX IDs in Asia/Jakarta", () => {
+  // 2026-12-17 17:30 UTC == 2026-12-18 00:30 WIB
+  const id = generateReadableOrderId(new Date("2026-12-17T17:30:00Z"));
+  assert.match(id, /^BKS-20261218-[A-Z2-9]{4}$/);
+  assert.equal(formatOrderId(id), id);
+  assert.equal(formatOrderId("cm1234567890abcdef"), "#CM123456");
 });

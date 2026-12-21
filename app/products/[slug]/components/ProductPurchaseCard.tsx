@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
@@ -69,6 +70,11 @@ const ProductPurchaseCard = ({
 }: ProductPurchaseCardProps) => {
   const router = useRouter();
   const { data: session } = useSession();
+  const isOwnProduct = Boolean(
+    session?.user?.id &&
+      product.store?.id &&
+      session.user.id === product.store.id
+  );
 
   // Local state untuk wishlist status
   const [isWishlisted, setIsWishlisted] = useState(initialWishlisted);
@@ -104,6 +110,11 @@ const ProductPurchaseCard = ({
   const handleBuyNowClick = () => {
     if (onBuyNow) {
       onBuyNow();
+      return;
+    }
+
+    if (isOwnProduct) {
+      toast.error("Anda tidak dapat membeli produk milik toko Anda sendiri.");
       return;
     }
 
@@ -176,6 +187,11 @@ const ProductPurchaseCard = ({
   const handleToggleWishlistClick = async () => {
     if (onToggleWishlist) {
       onToggleWishlist();
+      return;
+    }
+
+    if (isOwnProduct) {
+      toast.error("Anda tidak dapat membeli produk milik toko Anda sendiri.");
       return;
     }
 
@@ -355,23 +371,38 @@ const ProductPurchaseCard = ({
       </div>
 
       {/* Tombol Aksi */}
-      <div className="space-y-2 sm:space-y-3">
-        <button
-          onClick={onAddToCart}
-          disabled={product.stock === 0}
-          className="cursor-pointer w-full py-3 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-lg hover:from-teal-700 hover:to-teal-800 active:from-teal-800 active:to-teal-900 transition-all duration-200 flex items-center justify-center gap-2 text-sm font-medium shadow-sm disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed active:scale-[0.98]"
-        >
-          <FaShoppingCart className="text-sm" />
-          {product.stock === 0 ? "Stok Habis" : "Tambah ke Keranjang"}
-        </button>
-        <button
-          onClick={handleBuyNowClick}
-          disabled={product.stock === 0}
-          className="cursor-pointer w-full py-3 border-2 border-teal-600 text-teal-700 rounded-lg hover:bg-teal-50 active:bg-teal-100 transition-all duration-200 text-sm font-medium disabled:border-gray-400 disabled:text-gray-400 disabled:cursor-not-allowed active:scale-[0.98]"
-        >
-          {product.stock === 0 ? "Tidak Tersedia" : "Beli Sekarang"}
-        </button>
-      </div>
+      {isOwnProduct ? (
+        <div className="space-y-2.5">
+          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800">
+            Ini adalah produk milik toko Anda sendiri, sehingga tidak dapat
+            dibeli dengan akun ini.
+          </div>
+          <Link
+            href={`/mystore/listings/${product.id}`}
+            className="w-full py-2.5 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors flex items-center justify-center text-sm font-medium"
+          >
+            Kelola di Dashboard Toko
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-2 sm:space-y-3">
+          <button
+            onClick={onAddToCart}
+            disabled={product.stock === 0}
+            className="cursor-pointer w-full py-3 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-lg hover:from-teal-700 hover:to-teal-800 active:from-teal-800 active:to-teal-900 transition-all duration-200 flex items-center justify-center gap-2 text-sm font-medium shadow-sm disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed active:scale-[0.98]"
+          >
+            <FaShoppingCart className="text-sm" />
+            {product.stock === 0 ? "Stok Habis" : "Tambah ke Keranjang"}
+          </button>
+          <button
+            onClick={handleBuyNowClick}
+            disabled={product.stock === 0}
+            className="cursor-pointer w-full py-3 border-2 border-teal-600 text-teal-700 rounded-lg hover:bg-teal-50 active:bg-teal-100 transition-all duration-200 text-sm font-medium disabled:border-gray-400 disabled:text-gray-400 disabled:cursor-not-allowed active:scale-[0.98]"
+          >
+            {product.stock === 0 ? "Tidak Tersedia" : "Beli Sekarang"}
+          </button>
+        </div>
+      )}
 
       {/* Aksi Sekunder */}
       <div className="flex justify-around items-center mt-4 sm:mt-5 pt-3 border-t border-gray-100 text-xs sm:text-sm text-gray-500">

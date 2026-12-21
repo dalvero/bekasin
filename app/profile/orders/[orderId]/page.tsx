@@ -21,6 +21,7 @@ import {
   DeliveryEstimate,
   PAYMENT_LABELS,
   SHIPPING_LABELS,
+  formatOrderId,
 } from "@/lib/orders";
 
 interface OrderItem {
@@ -175,14 +176,17 @@ export default function OrderDetailPage({
   useEffect(() => {
     if (!orderId) return;
 
-    const controller = new AbortController();
-    const fetchOrderDetails = async () => {
-      setIsLoading(true);
-      setError(null);
+    let cancelled = false;
+    const fetchOrderDetails = async (silent = false) => {
+      if (!silent) {
+        setIsLoading(true);
+        setError(null);
+      }
       try {
         const res = await fetch(`/api/orders/${orderId}`, {
-          signal: controller.signal,
+          cache: "no-store",
         });
+        if (cancelled) return;
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({}));
           throw new Error(
@@ -190,17 +194,32 @@ export default function OrderDetailPage({
           );
         }
         const data: Order = await res.json();
-        setOrder(data);
+        if (!cancelled) setOrder(data);
       } catch (err: unknown) {
-        if ((err as Error)?.name === "AbortError") return;
-        setError((err as Error).message);
+        if (!silent && !cancelled) {
+          setError((err as Error).message);
+        }
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    fetchOrderDetails();
-    return () => controller.abort();
+    fetchOrderDetails(false);
+
+    // Sinkronisasi status real-time setiap 15 detik & saat tab kembali aktif
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") fetchOrderDetails(true);
+    }, 15_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") fetchOrderDetails(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [orderId]);
 
   if (isLoading) {
@@ -274,7 +293,7 @@ export default function OrderDetailPage({
           <div>
             <h1 className="text-lg font-bold text-gray-800">Detail Pesanan</h1>
             <p className="text-xs text-gray-500 mt-0.5">
-              ID Pesanan: #{order.id.substring(0, 8).toUpperCase()} ·{" "}
+              ID Pesanan: {formatOrderId(order.id)} ·{" "}
               {new Date(order.createdAt).toLocaleDateString("id-ID", {
                 weekday: "long",
                 year: "numeric",

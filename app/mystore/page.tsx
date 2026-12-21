@@ -39,14 +39,15 @@ export default function MyStoreDashboardPage() {
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.id) return;
 
-    const controller = new AbortController();
-    (async () => {
-      setIsLoading(true);
-      setError(null);
+    let cancelled = false;
+    const loadSummary = async (silent = false) => {
+      if (!silent) {
+        setIsLoading(true);
+        setError(null);
+      }
       try {
-        const res = await fetch("/api/mystore/summary", {
-          signal: controller.signal,
-        });
+        const res = await fetch("/api/mystore/summary", { cache: "no-store" });
+        if (cancelled) return;
         if (!res.ok) {
           if (res.status === 404) {
             setSummary(null);
@@ -55,20 +56,35 @@ export default function MyStoreDashboardPage() {
           throw new Error("Gagal memuat ringkasan dasbor");
         }
         const data: DashboardSummary = await res.json();
-        setSummary(data);
+        if (!cancelled) setSummary(data);
       } catch (err: unknown) {
-        if ((err as Error)?.name === "AbortError") return;
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Terjadi kesalahan saat memuat data."
-        );
+        if (!silent && !cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Terjadi kesalahan saat memuat data."
+          );
+        }
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
-    })();
+    };
 
-    return () => controller.abort();
+    loadSummary(false);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadSummary(true);
+    }, 20_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadSummary(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [status, session?.user?.id]);
 
   const formatCurrency = (amount: number) =>
@@ -151,7 +167,7 @@ export default function MyStoreDashboardPage() {
         (summary.pendingOrders ?? 0) > 0 ? "text-amber-600" : "text-gray-500",
       icon: FiShoppingCart,
       iconBg: "bg-amber-50 text-amber-600",
-      href: "/mystore/orders?status=pending",
+      href: "/mystore/orders?status=PENDING",
     },
     {
       label: "Stok Hampir Habis",

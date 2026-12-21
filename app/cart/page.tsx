@@ -521,29 +521,57 @@ export default function CartPage() {
                   Ringkasan Belanja
                 </h2>
 
-                {/* Info Toko Terpilih / Peringatan Multi-Toko */}
-                {hasMultipleStoresSelected ? (
-                  <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
-                    <p className="text-xs font-semibold text-amber-800">
-                      {selectedStoreIds.length} toko dipilih sekaligus
-                    </p>
-                    <p className="text-xs text-amber-700 mt-0.5">
-                      Checkout hanya bisa dilakukan untuk satu toko dalam satu waktu. Hapus centang toko lain terlebih dahulu.
-                    </p>
-                  </div>
-                ) : selectedStoreInfo ? (
-                  <div className="mt-4 p-3 bg-teal-50 rounded-lg border border-teal-100">
-                    <div className="flex items-center">
-                      <FiHome className="h-4 w-4 text-teal-600 mr-2" />
-                      <span className="text-sm font-medium text-teal-800">
-                        {selectedStoreInfo.storeName}
-                      </span>
-                    </div>
-                    <p className="text-xs text-teal-600 mt-1">
-                      Checkout dari toko ini saja
-                    </p>
-                  </div>
-                ) : null}
+                {/* Info Toko Terpilih / Peringatan Multi-Toko / Produk Sendiri */}
+                {(() => {
+                  const hasOwnStoreSelected = Boolean(
+                    session?.user?.id &&
+                      items.some(
+                        (item) =>
+                          item.selectedForCheckout !== false &&
+                          item.storeId === session.user.id
+                      )
+                  );
+                  if (hasOwnStoreSelected) {
+                    return (
+                      <div className="mt-4 p-3 bg-red-50 rounded-lg border border-red-200">
+                        <p className="text-xs font-semibold text-red-800">
+                          Produk milik toko Anda terpilih
+                        </p>
+                        <p className="text-xs text-red-700 mt-0.5">
+                          Anda tidak dapat membeli produk milik toko Anda sendiri. Hapus centang atau hapus produk tersebut terlebih dahulu.
+                        </p>
+                      </div>
+                    );
+                  }
+                  if (hasMultipleStoresSelected) {
+                    return (
+                      <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                        <p className="text-xs font-semibold text-amber-800">
+                          {selectedStoreIds.length} toko dipilih sekaligus
+                        </p>
+                        <p className="text-xs text-amber-700 mt-0.5">
+                          Checkout hanya bisa dilakukan untuk satu toko dalam satu waktu. Hapus centang toko lain terlebih dahulu.
+                        </p>
+                      </div>
+                    );
+                  }
+                  if (selectedStoreInfo) {
+                    return (
+                      <div className="mt-4 p-3 bg-teal-50 rounded-lg border border-teal-100">
+                        <div className="flex items-center">
+                          <FiHome className="h-4 w-4 text-teal-600 mr-2" />
+                          <span className="text-sm font-medium text-teal-800">
+                            {selectedStoreInfo.storeName}
+                          </span>
+                        </div>
+                        <p className="text-xs text-teal-600 mt-1">
+                          Checkout dari toko ini saja
+                        </p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
 
                 <dl className="mt-6 space-y-4">
                   <div className="flex items-center justify-between">
@@ -602,7 +630,18 @@ export default function CartPage() {
                 <div className="mt-6 sm:mt-8">
                   <button
                     onClick={handleCheckout}
-                    disabled={selectedItemCount === 0 || hasMultipleStoresSelected}
+                    disabled={
+                      selectedItemCount === 0 ||
+                      hasMultipleStoresSelected ||
+                      Boolean(
+                        session?.user?.id &&
+                          items.some(
+                            (item) =>
+                              item.selectedForCheckout !== false &&
+                              item.storeId === session.user.id
+                          )
+                      )
+                    }
                     className="w-full bg-teal-600 border border-transparent rounded-lg shadow-xs py-3 px-4 text-sm font-semibold text-white hover:bg-teal-700 focus:outline-none flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Lanjut ke Checkout ({selectedItemCount} item)

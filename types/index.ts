@@ -61,17 +61,43 @@ export interface SellerOrderDetail {
   createdAt: string;
   customerName: string;
   customerEmail: string;
+  shippingAddress: string;
+  phoneNumber?: string | null;
+  orderNotes?: string | null;
+  shippingCost: number;
+  shippingMethod?: string | null;
+  paymentMethod?: string | null;
+  paymentStatus: string;
+  paymentStatusLabel?: string;
+  deliveryEstimate?: {
+    minDays: number;
+    maxDays: number;
+    label: string;
+    estimatedRange: string;
+  };
   totalAmount: number;
   status: OrderStatus;
   items: SellerOrderDetailItem[];
 }
 export interface SellerOrderListItem {
   id: string;
-  createdAt: Date;
+  createdAt: string;
   customerName: string;
   totalAmount: number;
+  itemCount: number;
+  firstProductTitle?: string;
+  firstProductImage?: string | null;
+  shippingMethod?: string | null;
+  paymentMethod?: string | null;
   status: OrderStatus;
   paymentStatus: string;
+  paymentStatusLabel?: string;
+  deliveryEstimate?: {
+    minDays: number;
+    maxDays: number;
+    label: string;
+    estimatedRange: string;
+  };
 }
 export interface ImageItem {
   id: string;

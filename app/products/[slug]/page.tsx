@@ -249,6 +249,10 @@ export default function ProductDetailPage() {
 
   const handleAddToCart = () => {
     if (!product) return;
+    if (session?.user?.id && product.store?.id === session.user.id) {
+      toast.error("Anda tidak dapat menambahkan produk milik toko Anda sendiri.");
+      return;
+    }
     addToCart({
       id: product.id,
       title: product.title,

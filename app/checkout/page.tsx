@@ -21,7 +21,7 @@ import {
   FiInfo,
 } from "react-icons/fi";
 import { toast } from "react-hot-toast";
-import { SHIPPING_LABELS, estimateDelivery } from "@/lib/orders";
+import { SHIPPING_LABELS, estimateDelivery, formatOrderId } from "@/lib/orders";
 import {
   LOCATION_CHANGED_EVENT,
   SelectedLocationPref,
@@ -334,7 +334,7 @@ export default function CheckoutPage() {
       }
 
       toast.success(
-        `Pesanan #${result.order.id.substring(0, 8)} berhasil dibuat!`
+        `Pesanan ${formatOrderId(result.order.id)} berhasil dibuat!`
       );
 
       checkoutItems.forEach((item) => removeFromCart(item.id));

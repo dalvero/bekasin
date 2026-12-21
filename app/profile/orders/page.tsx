@@ -15,7 +15,7 @@ import {
   FiChevronRight,
 } from "react-icons/fi";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
-import { DeliveryEstimate } from "@/lib/orders";
+import { DeliveryEstimate, formatOrderId } from "@/lib/orders";
 
 const formatOrderDate = (iso: string) =>
   new Date(iso).toLocaleDateString("id-ID", {
@@ -246,7 +246,7 @@ export default function OrdersPage() {
                     </span>
                     <span className="text-gray-300 hidden sm:inline">•</span>
                     <span className="text-teal-700 font-medium hidden sm:inline">
-                      #{order.id.substring(0, 8).toUpperCase()}
+                      {formatOrderId(order.id)}
                     </span>
                   </div>
                   <span

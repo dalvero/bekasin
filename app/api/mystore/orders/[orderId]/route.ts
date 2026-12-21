@@ -2,42 +2,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthSession } from "@/lib/auth";
-import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
+import { OrderStatus } from "@prisma/client";
 import { z } from "zod";
+import {
+  canSellerTransitionStatus,
+  derivePaymentStatus,
+  estimateDelivery,
+  extractFirstImage,
+} from "@/lib/orders";
+import type { SellerOrderDetail, SellerOrderDetailItem } from "@/types";
+export const dynamic = "force-dynamic";
 
-export interface SellerOrderDetailItem {
-  id: string;
-  productId: string;
-  productTitle: string;
-  productImage?: string | null;
-  quantity: number;
-  priceAtOrder: number;
-}
-export interface SellerOrderDetail {
-  id: string;
-  createdAt: string;
-  customerName: string;
-  customerEmail: string;
-  shippingAddress: string;
-  phoneNumber?: string | null;
-  totalAmount: number;
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  orderNotes?: string | null;
-  shippingCost?: number | null;
-  shippingMethod?: string | null;
-  trackingNumber?: string | null;
-  items: SellerOrderDetailItem[];
-}
 const updateOrderSchema = z.object({
-  status: z.nativeEnum(OrderStatus).optional(),
-  trackingNumber: z
-    .string()
-    .trim()
-    .min(1, "Nomor resi tidak boleh kosong")
-    .max(100)
-    .optional()
-    .nullable(),
+  status: z.nativeEnum(OrderStatus),
 });
 
 export async function GET(
@@ -62,14 +39,14 @@ export async function GET(
         items: {
           some: {
             product: {
-              sellerId: sellerId,
+              sellerId,
             },
           },
         },
       },
       include: {
         user: {
-          select: { name: true, email: true },
+          select: { name: true, email: true, phoneNumber: true },
         },
         items: {
           select: {
@@ -81,6 +58,8 @@ export async function GET(
                 id: true,
                 title: true,
                 images: true,
+                locationCity: true,
+                locationProvince: true,
               },
             },
           },
@@ -94,45 +73,46 @@ export async function GET(
         { status: 404 }
       );
     }
+
     const transformedItems: SellerOrderDetailItem[] = order.items.map(
-      (item) => {
-        let mainImage = null;
-        if (item.product.images) {
-          let parsedImages: string[] = [];
-          if (Array.isArray(item.product.images)) {
-            parsedImages = item.product.images.filter(
-              (img) => typeof img === "string"
-            ) as string[];
-          } else if (typeof item.product.images === "string") {
-            try {
-              const temp = JSON.parse(item.product.images);
-              if (Array.isArray(temp))
-                parsedImages = temp.filter((img) => typeof img === "string");
-            } catch (e) {
-              /* abaikan error parse */
-            }
-          }
-          mainImage = parsedImages[0] || null;
-        }
-        return {
-          id: item.id,
-          productId: item.product.id,
-          productTitle: item.product.title,
-          productImage: mainImage,
-          quantity: item.quantity,
-          priceAtOrder: item.price,
-          // variantInfo: item.variantInfo,
-        };
-      }
+      (item) => ({
+        id: item.id,
+        productId: item.product.id,
+        productTitle: item.product.title,
+        productImage: extractFirstImage(item.product.images),
+        quantity: item.quantity,
+        priceAtOrder: item.price,
+      })
     );
 
-    const responseData: Partial<SellerOrderDetail> = {
+    const firstProduct = order.items[0]?.product;
+    const derivedPayment = derivePaymentStatus(
+      order.status,
+      order.paymentMethod
+    );
+    const deliveryEstimate = estimateDelivery({
+      sellerCity: firstProduct?.locationCity,
+      sellerProvince: firstProduct?.locationProvince,
+      buyerAddress: order.shippingAddress,
+      orderDate: order.createdAt,
+    });
+
+    const responseData: SellerOrderDetail = {
       id: order.id,
       createdAt: order.createdAt.toISOString(),
-      customerName: order.user?.name || "Pembeli",
+      customerName: order.customerName || order.user?.name || "Pembeli",
       customerEmail: order.user?.email || "-",
+      shippingAddress: order.shippingAddress || "-",
+      phoneNumber: order.phoneNumber || order.user?.phoneNumber || null,
+      orderNotes: order.orderNotes || null,
+      shippingCost: order.shippingCost ?? 0,
+      shippingMethod: order.shippingMethod || "direct_delivery",
+      paymentMethod: order.paymentMethod || "cod",
+      paymentStatus: derivedPayment.code,
+      paymentStatusLabel: derivedPayment.label,
+      deliveryEstimate,
       totalAmount: order.totalAmount,
-      status: order.status as OrderStatus,
+      status: order.status.toUpperCase() as OrderStatus,
       items: transformedItems,
     };
 
@@ -143,13 +123,7 @@ export async function GET(
       error instanceof Error
         ? error.message
         : "Gagal mengambil detail pesanan.";
-    return NextResponse.json(
-      {
-        error: errorMessage,
-        details: process.env.NODE_ENV === "development" ? error : undefined,
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
 
@@ -173,77 +147,114 @@ export async function PUT(
     const validation = updateOrderSchema.safeParse(body);
 
     if (!validation.success) {
-      const formattedErrors = validation.error.flatten().fieldErrors;
-      return NextResponse.json(
-        { error: "Data update tidak valid.", details: formattedErrors },
-        { status: 400 }
-      );
-    }
-
-    const { status: newStatus, trackingNumber: newTrackingNumber } =
-      validation.data;
-
-    const orderToUpdate = await prisma.order.findFirst({
-      where: {
-        id: orderId,
-        items: { some: { product: { sellerId: sellerId } } },
-      },
-      select: { id: true, status: true },
-    });
-
-    if (!orderToUpdate) {
-      return NextResponse.json(
-        { error: "Pesanan tidak ditemukan atau Anda tidak memiliki akses." },
-        { status: 404 }
-      );
-    }
-    if (newStatus && newStatus === OrderStatus.SHIPPED && !newTrackingNumber) {
       return NextResponse.json(
         {
-          error: 'Nomor resi wajib diisi jika status diubah menjadi "Dikirim".',
-          details: { trackingNumber: ["Nomor resi wajib diisi."] },
+          error: "Status pesanan tidak valid.",
+          details: validation.error.flatten().fieldErrors,
         },
         { status: 400 }
       );
     }
 
-    const dataToUpdate: Prisma.OrderUpdateInput = {};
-    if (newStatus !== undefined) {
-      dataToUpdate.status = newStatus;
-    }
-    if (newTrackingNumber !== undefined) {
-      console.log("Tracking number update is no longer supported");
-    }
+    const { status: newStatus } = validation.data;
 
-    if (Object.keys(dataToUpdate).length === 0) {
-      return NextResponse.json(
-        { message: "Tidak ada data yang diupdate." },
-        { status: 200 }
-      );
-    }
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      const orderToUpdate = await tx.order.findFirst({
+        where: {
+          id: orderId,
+          items: { some: { product: { sellerId } } },
+        },
+        select: {
+          id: true,
+          status: true,
+          paymentMethod: true,
+          items: {
+            select: { productId: true, quantity: true },
+          },
+        },
+      });
 
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: dataToUpdate,
-      select: {
-        id: true,
-        status: true,
-      },
+      if (!orderToUpdate) {
+        throw new Error("NOT_FOUND");
+      }
+
+      const currentStatus = orderToUpdate.status.toUpperCase();
+      if (currentStatus === newStatus) {
+        return orderToUpdate;
+      }
+
+      if (!canSellerTransitionStatus(currentStatus, newStatus)) {
+        throw new Error(
+          `Transisi status dari ${currentStatus} ke ${newStatus} tidak diizinkan.`
+        );
+      }
+
+      // Gunakan updateMany dengan guard status lama agar mencegah double-restore stok saat klik ganda
+      const updateResult = await tx.order.updateMany({
+        where: { id: orderId, status: orderToUpdate.status },
+        data: { status: newStatus },
+      });
+
+      if (updateResult.count !== 1) {
+        throw new Error("CONFLICT");
+      }
+
+      // Kembalikan stok produk secara atomik jika pesanan dibatalkan penjual
+      if (newStatus === OrderStatus.CANCELLED) {
+        for (const item of orderToUpdate.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              stock: { increment: item.quantity },
+              isSold: false,
+              soldAt: null,
+            },
+          });
+        }
+      }
+
+      return {
+        id: orderToUpdate.id,
+        status: newStatus,
+        paymentMethod: orderToUpdate.paymentMethod,
+      };
     });
 
+    const derivedPayment = derivePaymentStatus(
+      updatedOrder.status,
+      updatedOrder.paymentMethod
+    );
+
     return NextResponse.json({
-      message: "Pesanan berhasil diperbarui.",
-      order: updatedOrder,
+      message: "Status pesanan berhasil diperbarui.",
+      order: {
+        id: updatedOrder.id,
+        status: updatedOrder.status,
+        paymentStatus: derivedPayment.code,
+        paymentStatusLabel: derivedPayment.label,
+      },
     });
   } catch (error) {
     console.error(`Error updating order ${orderId} API:`, error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Gagal memperbarui pesanan.";
+    if (error instanceof Error) {
+      if (error.message === "NOT_FOUND") {
+        return NextResponse.json(
+          { error: "Pesanan tidak ditemukan atau Anda tidak memiliki akses." },
+          { status: 404 }
+        );
+      }
+      if (error.message === "CONFLICT") {
+        return NextResponse.json(
+          { error: "Status pesanan sudah berubah. Silakan muat ulang halaman." },
+          { status: 409 }
+        );
+      }
+      if (error.message.startsWith("Transisi status")) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
     return NextResponse.json(
-      {
-        error: errorMessage,
-        details: process.env.NODE_ENV === "development" ? error : undefined,
-      },
+      { error: "Gagal memperbarui status pesanan." },
       { status: 500 }
     );
   }

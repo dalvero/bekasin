@@ -1,60 +1,42 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 // app/store/[id]/components/ProductCard.tsx
 "use client";
 
 import Image from "next/image";
-import { FiShoppingCart, FiHeart, FiShare2 } from "react-icons/fi";
-import { toast } from "react-hot-toast";
-import { CustomToast } from "@/app/components/CustomToast";
-import { useCartStore } from "@/app/store/cartStore";
+import Link from "next/link";
+import { FiHeart, FiShare2, FiMapPin } from "react-icons/fi";
+import { showToast } from "@/app/components/CustomToast";
 import { ProductItem } from "../page";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 
+const CONDITION_BADGE_STYLES: Record<string, string> = {
+  NEW_SEALED: "bg-emerald-500 text-white",
+  LIKE_NEW: "bg-sky-500 text-white",
+  VERY_GOOD: "bg-purple-500 text-white",
+  GOOD: "bg-amber-500 text-white",
+  FAIR: "bg-gray-500 text-white",
+};
+
 interface StoreDisplayProductCardProps {
   product: ProductItem;
   index?: number;
+  initialInWishlist?: boolean;
 }
 
 export default function StoreDisplayProductCard({
   product,
   index = 0,
+  initialInWishlist = false,
 }: StoreDisplayProductCardProps) {
   const router = useRouter();
   const { data: session } = useSession();
-  const [mounted, setMounted] = useState(false);
-  const [isInWishlist, setIsInWishlist] = useState(false);
+  const [isInWishlist, setIsInWishlist] = useState(initialInWishlist);
   const [wishlistLoading, setWishlistLoading] = useState(false);
-  const addToCart = useCartStore((state) => state.addToCart);
 
   useEffect(() => {
-    setMounted(true);
-    if (session?.user) {
-      checkWishlistStatus();
-    }
-  }, [session]);
-
-  const checkWishlistStatus = async () => {
-    if (!session?.user) return;
-
-    try {
-      const response = await fetch("/api/wishlist");
-      if (response.ok) {
-        const data = await response.json();
-        const wishlistItems = data.wishlist || [];
-        setIsInWishlist(
-          wishlistItems.some((item: any) => item.productId === product.id)
-        );
-      }
-    } catch (error) {
-      console.error("Error checking wishlist status:", error);
-    }
-  };
-
-  if (!mounted) {
-    return null;
-  }
+    setIsInWishlist(initialInWishlist);
+  }, [initialInWishlist]);
 
   const {
     id,
@@ -65,9 +47,7 @@ export default function StoreDisplayProductCard({
     category,
     condition,
     sellerInfo,
-    storeId,
-    storeName,
-    storeImage,
+    locationCity,
   } = product;
 
   const displayImage =
@@ -77,138 +57,49 @@ export default function StoreDisplayProductCard({
         : (images[0] as { url: string }).url
       : "/images/placeholder-product.svg";
   const productLink = slug ? `/products/${slug}` : id ? `/products/${id}` : "#";
-
-  const handleProductClick = (e?: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      e &&
-      (e.target as HTMLElement).closest("button.product-action-button")
-    ) {
-      return;
-    }
-    router.push(productLink);
-  };
-
-  const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    addToCart({
-      id: id,
-      title: title,
-      price: price,
-      image: displayImage,
-      slug: slug || id,
-      storeId: storeId || id,
-      storeName: storeName || sellerInfo?.name || "Toko Tidak Diketahui",
-      storeImage: storeImage,
-    });
-
-    toast.custom(
-      (t) => (
-        <CustomToast
-          t={t}
-          message={`${title} ditambahkan ke keranjang!`}
-          type="success"
-        />
-      ),
-      {
-        duration: 3000,
-        position: "top-right",
-      }
-    );
-  };
+  const conditionStyle =
+    (condition && CONDITION_BADGE_STYLES[condition]) ||
+    "bg-teal-600 text-white";
+  const shortLocation = locationCity || "Kota Malang";
 
   const handleWishlist = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     e.stopPropagation();
 
-    // Cek apakah user sudah login
     if (!session?.user) {
-      toast.custom(
-        (t) => (
-          <CustomToast
-            t={t}
-            message="Silakan login terlebih dahulu untuk menggunakan wishlist"
-            type="error"
-          />
-        ),
-        {
-          duration: 3000,
-          position: "top-right",
-        }
+      showToast(
+        "Silakan login terlebih dahulu untuk menggunakan wishlist",
+        "error"
       );
       router.push("/login");
       return;
     }
 
-    // Cegah klik ganda
     if (wishlistLoading) return;
-
     setWishlistLoading(true);
 
     try {
       if (isInWishlist) {
-        // Hapus dari wishlist
         const res = await fetch(`/api/wishlist?productId=${id}`, {
           method: "DELETE",
         });
-
-        if (res.ok) {
-          setIsInWishlist(false);
-          toast.custom(
-            (t) => (
-              <CustomToast
-                t={t}
-                message="Produk dihapus dari wishlist!"
-                type="success"
-              />
-            ),
-            {
-              duration: 2000,
-              position: "top-right",
-            }
-          );
-        } else {
-          throw new Error("Gagal menghapus dari wishlist");
-        }
+        if (!res.ok) throw new Error("Gagal menghapus dari wishlist");
+        setIsInWishlist(false);
+        showToast("Produk dihapus dari wishlist!", "success");
       } else {
-        // Tambah ke wishlist
         const res = await fetch("/api/wishlist", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ productId: id }),
         });
-
         if (res.ok) {
           setIsInWishlist(true);
-          toast.custom(
-            (t) => (
-              <CustomToast
-                t={t}
-                message="Produk ditambahkan ke wishlist!"
-                type="success"
-              />
-            ),
-            {
-              duration: 2000,
-              position: "top-right",
-            }
-          );
+          showToast("Produk ditambahkan ke wishlist!", "success");
         } else {
-          const errorData = await res.json();
+          const errorData = await res.json().catch(() => ({}));
           if (errorData.error === "Product already in wishlist") {
-            toast.custom(
-              (t) => (
-                <CustomToast
-                  t={t}
-                  message="Produk sudah ada di wishlist!"
-                  type="error"
-                />
-              ),
-              {
-                duration: 2000,
-                position: "top-right",
-              }
-            );
+            setIsInWishlist(true);
+            showToast("Produk sudah ada di wishlist!", "error");
           } else {
             throw new Error(errorData.error || "Gagal menambahkan ke wishlist");
           }
@@ -216,178 +107,130 @@ export default function StoreDisplayProductCard({
       }
     } catch (error) {
       console.error("Error handling wishlist:", error);
-      toast.custom(
-        (t) => (
-          <CustomToast
-            t={t}
-            message="Terjadi kesalahan saat memproses wishlist"
-            type="error"
-          />
-        ),
-        {
-          duration: 2000,
-          position: "top-right",
-        }
-      );
+      showToast("Terjadi kesalahan saat memproses wishlist", "error");
     } finally {
       setWishlistLoading(false);
     }
   };
 
   const handleShare = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     e.stopPropagation();
+    const url = `${window.location.origin}${productLink}`;
+
     if (navigator.share) {
       try {
         await navigator.share({
-          title: title,
+          title,
           text: `Cek produk menarik: ${title}`,
-          url: `${window.location.origin}${productLink}`,
+          url,
         });
+        return;
       } catch (err) {
-        console.error("Error sharing product:", err);
-        toast.custom(
-          (t) => (
-            <CustomToast t={t} message="Gagal membagikan produk" type="error" />
-          ),
-          {
-            duration: 2000,
-            position: "top-right",
-          }
-        );
+        if ((err as Error)?.name === "AbortError") return;
       }
-    } else {
-      try {
-        await navigator.clipboard.writeText(
-          `${window.location.origin}${productLink}`
-        );
-        toast.custom(
-          (t) => (
-            <CustomToast t={t} message="Link produk disalin!" type="success" />
-          ),
-          {
-            duration: 2000,
-            position: "top-right",
-          }
-        );
-      } catch {
-        toast.custom(
-          (t) => (
-            <CustomToast t={t} message="Gagal menyalin link" type="error" />
-          ),
-          {
-            duration: 2000,
-            position: "top-right",
-          }
-        );
-      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link produk disalin!", "success");
+    } catch {
+      showToast("Gagal menyalin link", "error");
     }
   };
 
   return (
-    <div className="relative">
-      {/* Label Kondisi SVG - Di Luar Card */}
+    <div className="relative h-full group">
       {condition && (
-        <div className="absolute top-28 -left-2 flex items-center z-50 pointer-events-none">
-          <Image
-            src={`/images/pita-${condition.toLowerCase().replace("_", "-")}.svg`}
-            alt="info"
-            width={105}
-            height={45}
-            className="relative"
-          />
-          <span className="absolute inset-0 flex items-center justify-center text-white text-[12px] mt-1 font-medium">
-            {condition.replace("_", " ")}
-          </span>
-        </div>
+        <span
+          className={`absolute top-2 -left-1 z-20 pointer-events-none px-2 py-0.5 text-[9px] font-semibold tracking-wide uppercase rounded-r-full rounded-tl-md shadow-xs ${conditionStyle}`}
+        >
+          {condition.replace(/_/g, " ")}
+        </span>
       )}
 
-      {/* Card Produk */}
-      <div className="bg-white rounded-lg hover:shadow-lg transition-all duration-300 flex flex-col h-80 overflow-hidden border border-gray-50">
-        <div
-          onClick={handleProductClick}
-          className="flex flex-col h-full cursor-pointer group relative"
+      <div className="absolute top-2 right-2 z-20 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button
+          type="button"
+          onClick={handleWishlist}
+          disabled={wishlistLoading}
+          className={`product-action-button cursor-pointer p-1.5 bg-white/95 rounded-full shadow-xs transition-colors ${
+            isInWishlist
+              ? "bg-red-50 text-red-500 hover:bg-red-100"
+              : "hover:bg-red-50 text-gray-500 hover:text-red-500"
+          } ${wishlistLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+          title={isInWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
         >
-          <div className="absolute top-2 right-2 z-20 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              onClick={handleWishlist}
-              disabled={wishlistLoading}
-              className={`product-action-button p-1.5 bg-white rounded-full shadow-sm transition-colors ${
-                isInWishlist
-                  ? "bg-red-50 text-red-500 hover:bg-red-100"
-                  : "hover:bg-red-50 text-gray-500 hover:text-red-500"
-              } ${wishlistLoading ? "opacity-50 cursor-not-allowed" : ""}`}
-              title={
-                isInWishlist ? "Hapus dari Wishlist" : "Tambah ke Wishlist"
-              }
-            >
-              <FiHeart
-                size={14}
-                fill={isInWishlist ? "currentColor" : "none"}
-              />
-            </button>
-            <button
-              onClick={handleShare}
-              className="product-action-button p-1.5 bg-white rounded-full shadow-sm hover:bg-blue-50 text-gray-500 hover:text-blue-500 transition-colors"
-              title="Bagikan"
-            >
-              <FiShare2 size={14} />
-            </button>
-          </div>
-
-          <div className="relative w-full aspect-square bg-gray-50 overflow-hidden rounded-t-lg">
-            <Image
-              src={displayImage}
-              alt={title}
-              layout="fill"
-              objectFit="cover"
-              className="group-hover:scale-105 transition-transform duration-500"
-              priority={index < 4}
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  "/images/placeholder-product.svg";
-              }}
-            />
-          </div>
-
-          <div className="p-2.5 flex flex-col flex-grow">
-            {category && (
-              <span className="text-xs text-teal-600 mb-1">{category}</span>
-            )}
-            <h2
-              className="text-xs font-medium text-gray-800 group-hover:text-teal-600 transition-colors mb-1 min-h-[32px] overflow-hidden"
-              title={title}
-              style={{
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                wordBreak: "break-word",
-                lineHeight: "1.3",
-              }}
-            >
-              {title}
-            </h2>
-            {sellerInfo && (
-              <p
-                className="text-xs text-gray-500 mb-1 overflow-hidden whitespace-nowrap"
-                style={{ textOverflow: "ellipsis" }}
-                title={sellerInfo?.name || "Toko Terpercaya"}
-              >
-                {sellerInfo?.name || "Toko Terpercaya"}
-              </p>
-            )}
-            <p className="text-sm font-bold text-red-600 mt-2 sm:mt-2 mb-0.5">
-              Rp {price.toLocaleString("id-ID")}
-            </p>
-          </div>
-
-          <button
-            onClick={handleAddToCart}
-            className="product-action-button bg-gradient-to-r from-[#129990] to-[#096B68] hover:from-[#00778b] hover:to-[#009b96] text-white text-xs font-medium py-1.5 px-2 mx-2.5 mb-2.5 rounded-md flex items-center justify-center transition-colors gap-1"
-          >
-            Tambah Keranjang
-          </button>
-        </div>
+          <FiHeart size={13} fill={isInWishlist ? "currentColor" : "none"} />
+        </button>
+        <button
+          type="button"
+          onClick={handleShare}
+          className="product-action-button cursor-pointer p-1.5 bg-white/95 rounded-full shadow-xs hover:bg-blue-50 text-gray-500 hover:text-blue-500 transition-colors"
+          title="Bagikan"
+        >
+          <FiShare2 size={13} />
+        </button>
       </div>
+
+      <Link
+        href={productLink}
+        className="bg-white rounded-lg hover:shadow-md transition-all duration-200 flex flex-col h-full overflow-hidden border border-gray-100"
+      >
+        <div className="relative w-full aspect-square bg-gray-50 overflow-hidden rounded-t-lg">
+          <Image
+            src={displayImage}
+            alt={title}
+            fill
+            sizes="(max-width: 640px) 50vw, 200px"
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+            priority={index < 4}
+            onError={(e) => {
+              (e.target as HTMLImageElement).src =
+                "/images/placeholder-product.svg";
+            }}
+          />
+        </div>
+
+        <div className="p-2.5 flex flex-col flex-grow">
+          {category && (
+            <span className="text-[10px] font-medium text-teal-600 mb-0.5 truncate">
+              {category}
+            </span>
+          )}
+          <h2
+            className="text-xs font-medium text-gray-800 group-hover:text-teal-600 transition-colors mb-1 min-h-[32px] overflow-hidden"
+            title={title}
+            style={{
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              wordBreak: "break-word",
+              lineHeight: "1.3",
+            }}
+          >
+            {title}
+          </h2>
+          <p className="text-sm font-bold text-red-600 mb-1.5">
+            Rp {price.toLocaleString("id-ID")}
+          </p>
+          {sellerInfo && (
+            <p
+              className="text-[11px] text-gray-500 truncate"
+              title={sellerInfo.name || "Toko Terpercaya"}
+            >
+              {sellerInfo.name || "Toko Terpercaya"}
+            </p>
+          )}
+          <div
+            className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-gray-500"
+            title={shortLocation}
+          >
+            <FiMapPin className="w-3 h-3 text-teal-600 shrink-0" />
+            <span className="truncate">{shortLocation}</span>
+          </div>
+        </div>
+      </Link>
     </div>
   );
 }

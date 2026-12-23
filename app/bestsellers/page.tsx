@@ -1,136 +1,89 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { FiAward, FiFilter, FiInbox, FiAlertTriangle } from "react-icons/fi";
-import { ProductFromAPI } from "@/types";
+import { FiAward, FiInbox, FiAlertTriangle } from "react-icons/fi";
+import type { ProductCatalogItem } from "@/types/product";
 import ProductCard from "@/app/components/products/ProductCard";
 
+const SkeletonGrid = () => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
+    {Array.from({ length: 12 }, (_, idx) => (
+      <div
+        key={idx}
+        className="bg-white rounded-lg border border-gray-100 overflow-hidden"
+      >
+        <div className="w-full aspect-square bg-gray-200 animate-pulse" />
+        <div className="p-2.5 space-y-2">
+          <div className="h-2.5 bg-gray-200 animate-pulse rounded w-1/3" />
+          <div className="h-3 bg-gray-200 animate-pulse rounded w-full" />
+          <div className="h-3.5 bg-gray-200 animate-pulse rounded w-1/2" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 export default function BestsellersPage() {
-  const [products, setProducts] = useState<ProductFromAPI[]>([]);
+  const [products, setProducts] = useState<ProductCatalogItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<{
-    timeRange: "all-time" | "monthly" | "weekly";
-  }>({ timeRange: "all-time" });
 
   useEffect(() => {
-    const fetchBestsellers = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(`/api/products`);
+    const controller = new AbortController();
+    setIsLoading(true);
+    setError(null);
 
-        if (!res.ok) {
-          throw new Error("Gagal memuat produk terlaris.");
-        }
-        const data = await res.json();
-        const productData = Array.isArray(data) ? data : data.data || [];
-        const shuffledData = productData.sort(() => 0.5 - Math.random());
+    fetch(`/api/products?sort=popular&limit=24`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Gagal memuat produk terpopuler.");
+        const json = await res.json();
+        setProducts(Array.isArray(json.data) ? json.data : []);
+      })
+      .catch((err: unknown) => {
+        if ((err as Error)?.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false);
+      });
 
-        setProducts(shuffledData);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchBestsellers();
-  }, [filter]);
+    return () => controller.abort();
+  }, []);
 
   return (
-    <div className="bg-gray-50 min-h-screen mt-20 pt-10 pb-12">
+    <div className="bg-gray-50 w-full min-h-screen pt-6 pb-12">
       <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <header className="text-center mb-8 sm:mb-10">
-          <FiAward className="mx-auto h-12 w-12 text-yellow-500 mb-2" />
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 tracking-tight">
-            Produk Terlaris
+        <header className="mb-6 pb-4 border-b border-gray-200">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <FiAward className="text-amber-500" />
+            <span>Produk Terpopuler</span>
           </h1>
-          <p className="mt-3 max-w-2xl mx-auto text-md text-gray-600">
-            Jelajahi item-item favorit yang paling banyak diburu di Bekasin.
+          <p className="mt-1 text-sm text-gray-600">
+            Diurutkan berdasarkan jumlah dilihat tertinggi di Bekasin.
           </p>
         </header>
 
-        <div className="flex justify-end items-center mb-6">
-          <div className="flex items-center space-x-2 text-sm">
-            <FiFilter className="text-gray-500" />
-            <label
-              htmlFor="time-range-filter"
-              className="font-medium text-gray-700"
-            >
-              Tampilkan:
-            </label>
-            <select
-              id="time-range-filter"
-              value={filter.timeRange}
-              onChange={(e) =>
-                setFilter({
-                  ...filter,
-                  timeRange: e.target.value as
-                    | "all-time"
-                    | "monthly"
-                    | "weekly",
-                })
-              }
-              className="pl-2 pr-8 py-1.5 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-yellow-500 focus:border-yellow-500 text-sm"
-            >
-              <option value="all-time">Semua Waktu</option>
-              <option value="monthly">Bulan Ini</option>
-              <option value="weekly">Minggu Ini</option>
-            </select>
-          </div>
-        </div>
-
         {isLoading ? (
-          <div className="w-full">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-              {Array(12)
-                .fill(0)
-                .map((_, index) => (
-                  <div
-                    key={index}
-                    className="bg-white rounded-xl shadow-sm flex flex-col overflow-hidden h-full"
-                  >
-                    <div className="relative w-full h-48 bg-gray-200 animate-pulse"></div>
-                    <div className="p-4 flex flex-col flex-grow">
-                      <div className="h-4 bg-gray-200 animate-pulse rounded w-3/4 mb-2"></div>
-                      <div className="flex items-center mt-2 mb-1">
-                        <div className="h-3 bg-gray-200 animate-pulse rounded w-12"></div>
-                        <span className="mx-2 text-gray-300">•</span>
-                        <div className="h-3 bg-gray-200 animate-pulse rounded w-16"></div>
-                      </div>
-                      <div className="h-3 bg-gray-200 animate-pulse rounded w-20 mt-1 mb-3"></div>
-                      <div className="mt-auto pt-3 border-t border-gray-100">
-                        <div className="flex items-center justify-between">
-                          <div className="h-5 bg-gray-200 animate-pulse rounded w-24"></div>
-                          <div className="h-3 bg-gray-200 animate-pulse rounded w-20"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
+          <SkeletonGrid />
         ) : error ? (
-          <div className="text-center py-10 text-red-600 bg-red-100 p-4 rounded-md">
-            <FiAlertTriangle className="mx-auto h-8 w-8 mb-2" />
-            <p className="font-semibold">Oops! Terjadi Kesalahan</p>
-            <p>{error}</p>
+          <div className="text-center py-10 text-red-600 bg-red-50 border border-red-100 p-4 rounded-xl text-sm">
+            <FiAlertTriangle className="mx-auto h-7 w-7 mb-2" />
+            <p className="font-medium">{error}</p>
           </div>
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
+            {products.map((product, idx) => (
+              <ProductCard key={product.id} product={product} index={idx} />
             ))}
           </div>
         ) : (
           <div className="text-center py-16">
-            <FiInbox className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="mt-2 text-lg font-medium text-gray-900">
-              Belum Ada Produk Terlaris
+            <FiInbox className="mx-auto h-10 w-10 text-gray-300 mb-2" />
+            <h3 className="text-base font-medium text-gray-900">
+              Belum Ada Produk Terpopuler
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              Data produk terlaris belum tersedia. Coba cek kembali nanti.
+              Data produk populer belum tersedia. Coba cek kembali nanti.
             </p>
           </div>
         )}

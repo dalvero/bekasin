@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FiSearch, FiX, FiTag, FiPackage } from "react-icons/fi";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 
 interface SearchSuggestion {
   text: string;
@@ -16,6 +17,8 @@ interface SearchBarProps {
   onSearchSubmit?: (query: string) => void;
 }
 
+const suggestionCache = new Map<string, SearchSuggestion[]>();
+
 const SearchBar: React.FC<SearchBarProps> = ({
   initialQuery = "",
   className = "",
@@ -23,6 +26,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   onSearchSubmit,
 }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [focused, setFocused] = useState(false);
@@ -61,11 +65,21 @@ const SearchBar: React.FC<SearchBarProps> = ({
       return;
     }
 
+    const cacheKey = trimmed.toLowerCase();
+    const cached = suggestionCache.get(cacheKey);
+    if (cached) {
+      setSuggestions(cached);
+      setShowSuggestions(true);
+      setLoading(false);
+      return;
+    }
+
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     setLoading(true);
+    setShowSuggestions(true);
     try {
       const response = await fetch(
         `/api/search/suggestions?q=${encodeURIComponent(trimmed)}`,
@@ -74,7 +88,9 @@ const SearchBar: React.FC<SearchBarProps> = ({
       const data = await response.json();
 
       if (response.ok) {
-        setSuggestions(data.suggestions || []);
+        const next: SearchSuggestion[] = data.suggestions || [];
+        suggestionCache.set(cacheKey, next);
+        setSuggestions(next);
         setShowSuggestions(true);
       } else {
         setSuggestions([]);
@@ -98,6 +114,16 @@ const SearchBar: React.FC<SearchBarProps> = ({
       setSearchQuery(value);
       cancelPending();
 
+      if (value === "" && pathname === "/search" && searchParams?.has("q")) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("q");
+        const qs = params.toString();
+        router.replace(qs ? `/search?${qs}` : "/search");
+        setSuggestions([]);
+        setShowSuggestions(false);
+        return;
+      }
+
       if (!focused || value.trim().length < 2) {
         setSuggestions([]);
         setShowSuggestions(false);
@@ -106,25 +132,31 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
       debounceTimeoutRef.current = setTimeout(() => {
         fetchSuggestions(value);
-      }, 300);
+      }, 120);
     },
-    [cancelPending, fetchSuggestions, focused]
+    [cancelPending, fetchSuggestions, focused, pathname, router, searchParams]
   );
 
   const submitSearch = (rawQuery: string) => {
     const trimmedQuery = rawQuery.trim();
-    if (!trimmedQuery) return;
-
     cancelPending();
     setShowSuggestions(false);
 
     if (onSearchSubmit) {
-      onSearchSubmit(trimmedQuery);
-    } else {
-      const params = new URLSearchParams(searchParams?.toString() ?? "");
-      params.set("q", trimmedQuery);
-      router.push(`/search?${params.toString()}`);
+      if (trimmedQuery) onSearchSubmit(trimmedQuery);
+      return;
     }
+
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    if (trimmedQuery) {
+      params.set("q", trimmedQuery);
+    } else {
+      params.delete("q");
+    }
+    const qs = params.toString();
+    const targetUrl = qs ? `/search?${qs}` : "/search";
+    startNavigationProgress();
+    router.push(targetUrl);
   };
 
   // Tangani submit pencarian
@@ -144,6 +176,14 @@ const SearchBar: React.FC<SearchBarProps> = ({
     setSearchQuery("");
     setSuggestions([]);
     setShowSuggestions(false);
+
+    // Sinkronkan URL saat berada di /search agar keyword lama tidak muncul kembali
+    if (pathname === "/search" && searchParams?.has("q")) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("q");
+      const qs = params.toString();
+      router.replace(qs ? `/search?${qs}` : "/search");
+    }
     searchInputRef.current?.focus();
   };
 
@@ -164,11 +204,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div className={`relative w-full max-w-[720px] px-3 sm:px-0 mt-1 ${className}`}>
       <form onSubmit={handleSearch} className="relative">
-        <div
-          className={`relative flex items-center w-full transition-all ${
-            focused ? "ring-2 ring-teal-700 rounded-full" : ""
-          }`}
-        >
+        <div className="relative flex items-center w-full">
           <div className="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
             <FiSearch size={18} />
           </div>
@@ -177,12 +213,13 @@ const SearchBar: React.FC<SearchBarProps> = ({
             ref={searchInputRef}
             id="search-input"
             type="text"
+            autoComplete="off"
             placeholder={placeholder}
             value={searchQuery}
             onChange={(e) => handleQueryChange(e.target.value)}
             onFocus={handleFocus}
             onBlur={handleBlur}
-            className="w-full py-2 px-4 pl-11 pr-20 bg-gray-50 border border-gray-300 rounded-full text-sm text-gray-800 placeholder-gray-500 focus:outline-none focus:bg-white transition-colors"
+            className="w-full py-2 px-4 pl-11 pr-20 bg-gray-50 border border-gray-300 rounded-full text-sm text-gray-800 placeholder-gray-500 focus:outline-none focus:border-teal-600 focus:bg-white transition-colors"
           />
 
           {searchQuery && (

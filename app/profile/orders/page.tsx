@@ -19,6 +19,17 @@ import { toast } from "react-hot-toast";
 import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 import { DeliveryEstimate, formatOrderId } from "@/lib/orders";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
+
+const ORDER_STATUS_OPTIONS = [
+  { value: "ALL", label: "Semua Status" },
+  { value: "PENDING", label: "Menunggu" },
+  { value: "PROCESSING", label: "Diproses" },
+  { value: "SHIPPED", label: "Dikirim" },
+  { value: "DELIVERED", label: "Terkirim" },
+  { value: "COMPLETED", label: "Selesai" },
+  { value: "CANCELLED", label: "Dibatalkan" },
+];
 
 const formatOrderDate = (iso: string) =>
   new Date(iso).toLocaleDateString("id-ID", {
@@ -214,22 +225,16 @@ export default function OrdersPage() {
             />
             <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 w-3.5 h-3.5" />
           </div>
-          <select
+          <CustomSelect
+            ariaLabel="Filter status pesanan"
             value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
+            options={ORDER_STATUS_OPTIONS}
+            onChange={(val) => {
+              setStatusFilter(val);
               setCurrentPage(1);
             }}
-            className="w-full sm:w-auto border border-gray-300 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-teal-500 text-xs sm:text-sm bg-white"
-          >
-            <option value="ALL">Semua Status</option>
-            <option value="PENDING">Menunggu</option>
-            <option value="PROCESSING">Diproses</option>
-            <option value="SHIPPED">Dikirim</option>
-            <option value="DELIVERED">Terkirim</option>
-            <option value="COMPLETED">Selesai</option>
-            <option value="CANCELLED">Dibatalkan</option>
-          </select>
+            className="w-full sm:w-auto"
+          />
         </div>
       </div>
 

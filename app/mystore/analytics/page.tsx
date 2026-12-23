@@ -10,6 +10,7 @@ import {
   FiEye,
   FiAlertCircle,
 } from "react-icons/fi";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 interface AnalyticsSummary {
   totalSales: number;
@@ -112,17 +113,17 @@ export default function AnalyticsPage() {
         <h1 className="text-lg sm:text-xl font-bold text-gray-900">
           Analitik Toko
         </h1>
-        <select
+        <CustomSelect
           value={timeRange}
-          onChange={(e) =>
-            setTimeRange(e.target.value as "week" | "month" | "year")
-          }
-          className="block w-full sm:w-40 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:border-teal-600 sm:text-sm rounded-md"
-        >
-          <option value="week">Minggu Ini</option>
-          <option value="month">Bulan Ini</option>
-          <option value="year">Tahun Ini</option>
-        </select>
+          onChange={(val) => setTimeRange(val as "week" | "month" | "year")}
+          ariaLabel="Rentang waktu analitik"
+          className="w-full sm:w-40"
+          options={[
+            { value: "week", label: "Minggu Ini" },
+            { value: "month", label: "Bulan Ini" },
+            { value: "year", label: "Tahun Ini" },
+          ]}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">

@@ -16,6 +16,7 @@ import {
   FiCalendar,
 } from "react-icons/fi";
 import Link from "next/link";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 interface PayoutSettings {
   bankAccount: {
@@ -224,27 +225,30 @@ export default function PayoutSettingsPage() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Nama Bank
               </label>
-              <select
+              <CustomSelect
                 value={settings.bankAccount.bankCode}
-                onChange={(e) => {
+                onChange={(val) => {
                   const selectedBank = bankOptions.find(
-                    (bank) => bank.code === e.target.value
+                    (bank) => bank.code === val
                   );
-                  handleInputChange("bankAccount.bankCode", e.target.value);
+                  handleInputChange("bankAccount.bankCode", val);
                   handleInputChange(
                     "bankAccount.bankName",
                     selectedBank?.name || ""
                   );
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
-              >
-                <option value="">Pilih Bank</option>
-                {bankOptions.map((bank) => (
-                  <option key={bank.code} value={bank.code}>
-                    {bank.name}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Nama Bank"
+                placeholder="Pilih Bank"
+                align="left"
+                className="w-full"
+                options={[
+                  { value: "", label: "Pilih Bank" },
+                  ...bankOptions.map((bank) => ({
+                    value: bank.code,
+                    label: bank.name,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -333,19 +337,22 @@ export default function PayoutSettingsPage() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Jadwal Pencairan
               </label>
-              <select
+              <CustomSelect
                 value={settings.payoutSchedule}
-                onChange={(e) =>
+                onChange={(val) =>
                   handleInputChange(
                     "payoutSchedule",
-                    e.target.value as "WEEKLY" | "MONTHLY"
+                    val as "WEEKLY" | "MONTHLY"
                   )
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600"
-              >
-                <option value="WEEKLY">Mingguan</option>
-                <option value="MONTHLY">Bulanan</option>
-              </select>
+                ariaLabel="Jadwal Pencairan"
+                align="left"
+                className="w-full"
+                options={[
+                  { value: "WEEKLY", label: "Mingguan" },
+                  { value: "MONTHLY", label: "Bulanan" },
+                ]}
+              />
             </div>
           )}
         </div>

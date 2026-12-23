@@ -1,9 +1,8 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useEffect, useState, Suspense } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import { useSession } from "next-auth/react";
 import {
   FiLoader,
   FiInbox,
@@ -11,16 +10,20 @@ import {
   FiX,
   FiChevronDown,
   FiChevronUp,
-  FiStar,
-  FiGrid,
-  FiList,
 } from "react-icons/fi";
-import type { ProductFromAPI } from "@/types";
+import type { ProductCatalogItem } from "@/types/product";
 import SearchBar from "@/app/components/searchbar/SearchBar";
 import ProductCard from "@/app/components/products/ProductCard";
-import { toast } from "react-hot-toast";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
+import { showToast } from "@/app/components/CustomToast";
 
-// Tipe bagian filter
+const SORT_OPTIONS = [
+  { value: "newest", label: "Terbaru" },
+  { value: "popular", label: "Terpopuler" },
+  { value: "price_asc", label: "Harga Terendah" },
+  { value: "price_desc", label: "Harga Tertinggi" },
+] as const;
+
 type FilterOption = {
   id: string;
   name: string;
@@ -28,41 +31,36 @@ type FilterOption = {
   checked: boolean;
 };
 
+type CategoryOption = {
+  id: string;
+  name: string;
+  count: number;
+};
+
 type PriceRange = {
   min: string;
   max: string;
 };
 
-// Data kategori statis - Ganti dengan kategori asli
-const categories = [
-  { id: "electronics", name: "Elektronik", icon: "💻" },
-  { id: "fashion", name: "Fashion", icon: "👕" },
-  { id: "home", name: "Rumah Tangga", icon: "🏠" },
-  { id: "hobby", name: "Hobi", icon: "🎮" },
-  { id: "beauty", name: "Kecantikan", icon: "💄" },
-  { id: "sports", name: "Olahraga", icon: "⚽" },
-  { id: "books", name: "Buku", icon: "📚" },
-  { id: "phones", name: "Handphone", icon: "📱" },
-];
-
-// Card Skeleton
 const SkeletonCard = () => (
-  <div className="bg-white rounded-xl shadow-sm overflow-hidden h-full">
-    <div className="w-full h-38 bg-gray-200 animate-shimmer"></div>
-    <div className="p-4">
-      <div className="h-4 bg-gray-200 animate-shimmer rounded w-3/4 mb-2"></div>
-      <div className="h-4 bg-gray-200 animate-shimmer rounded w-1/2 mb-4"></div>
-      <div className="h-3 bg-gray-200 animate-shimmer rounded w-1/3 mb-2"></div>
-      <div className="mt-4 pt-3 border-t border-gray-100">
-        <div className="h-5 bg-gray-200 animate-shimmer rounded w-1/4 mb-2"></div>
-        <div className="h-3 bg-gray-200 animate-shimmer rounded w-1/5"></div>
-      </div>
+  <div className="bg-white rounded-lg border border-gray-100 overflow-hidden h-full">
+    <div className="w-full aspect-square bg-gray-200 animate-pulse" />
+    <div className="p-2.5 space-y-2">
+      <div className="h-2.5 bg-gray-200 animate-pulse rounded w-1/3" />
+      <div className="h-3 bg-gray-200 animate-pulse rounded w-full" />
+      <div className="h-3.5 bg-gray-200 animate-pulse rounded w-1/2" />
     </div>
   </div>
 );
 
-// Komponen bagian filter
-const FilterSection = ({
+const PRICE_PRESETS = [
+  { label: "< Rp100rb", min: "0", max: "100000" },
+  { label: "< Rp200rb", min: "0", max: "200000" },
+  { label: "Rp200–500rb", min: "200000", max: "500000" },
+  { label: "> Rp500rb", min: "500000", max: "" },
+];
+
+function FilterSection({
   conditions,
   setConditions,
   priceRange,
@@ -76,128 +74,115 @@ const FilterSection = ({
   setPriceRange: (val: PriceRange) => void;
   locations: FilterOption[];
   setLocations: (val: FilterOption[]) => void;
-}) => {
+}) {
   const [sectionsOpen, setSectionsOpen] = useState({
     condition: true,
     price: true,
     location: true,
   });
 
-  const toggleSection = (section: keyof typeof sectionsOpen) => {
-    setSectionsOpen({
-      ...sectionsOpen,
-      [section]: !sectionsOpen[section],
-    });
-  };
-
-  const handleConditionChange = (id: string) => {
-    setConditions(
-      conditions.map((condition) =>
-        condition.id === id
-          ? { ...condition, checked: !condition.checked }
-          : condition
-      )
-    );
-  };
-
-  const handleLocationChange = (id: string) => {
-    setLocations(
-      locations.map((location) =>
-        location.id === id
-          ? { ...location, checked: !location.checked }
-          : location
-      )
+  const toggleOption = (
+    list: FilterOption[],
+    setter: (val: FilterOption[]) => void,
+    id: string
+  ) => {
+    setter(
+      list.map((opt) => (opt.id === id ? { ...opt, checked: !opt.checked } : opt))
     );
   };
 
   return (
-    <div className="space-y-6">
-      {/* Filter Kondisi */}
-      <div className="border-b border-gray-200 pb-4">
-        <button
-          className="w-full flex justify-between items-center font-medium text-gray-800"
-          onClick={() => toggleSection("condition")}
-        >
-          Kondisi
-          {sectionsOpen.condition ? <FiChevronUp /> : <FiChevronDown />}
-        </button>
+    <div className="space-y-4 text-sm">
+      {/* Kondisi */}
+      {conditions.length > 0 && (
+        <div className="border-b border-gray-100 pb-3.5">
+          <button
+            type="button"
+            className="w-full flex justify-between items-center font-medium text-gray-800"
+            onClick={() =>
+              setSectionsOpen((prev) => ({
+                ...prev,
+                condition: !prev.condition,
+              }))
+            }
+          >
+            <span>Kondisi</span>
+            {sectionsOpen.condition ? <FiChevronUp /> : <FiChevronDown />}
+          </button>
+          {sectionsOpen.condition && (
+            <div className="mt-2.5 space-y-2">
+              {conditions.map((opt) => (
+                <label
+                  key={opt.id}
+                  className="flex items-center gap-2 cursor-pointer text-gray-700"
+                >
+                  <input
+                    type="checkbox"
+                    checked={opt.checked}
+                    onChange={() =>
+                      toggleOption(conditions, setConditions, opt.id)
+                    }
+                    className="rounded border-gray-300 text-teal-600 focus:ring-0"
+                  />
+                  <span className="truncate">{opt.name}</span>
+                  <span className="ml-auto text-xs text-gray-400">
+                    ({opt.count})
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-        {sectionsOpen.condition && (
-          <div className="mt-3 space-y-2">
-            {conditions.map((condition) => (
-              <label
-                key={condition.id}
-                className="flex items-center custom-checkbox"
-              >
-                <input
-                  type="checkbox"
-                  checked={condition.checked}
-                  onChange={() => handleConditionChange(condition.id)}
-                  className="hidden"
-                />
-                <span className="checkmark"></span>
-                <span className="ml-2 text-sm text-gray-700">
-                  {condition.name}
-                </span>
-                <span className="ml-auto text-xs text-gray-500">
-                  ({condition.count})
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Filter Rentang Harga */}
-      <div className="border-b border-gray-200 pb-4">
+      {/* Rentang Harga */}
+      <div className="border-b border-gray-100 pb-3.5">
         <button
+          type="button"
           className="w-full flex justify-between items-center font-medium text-gray-800"
-          onClick={() => toggleSection("price")}
+          onClick={() =>
+            setSectionsOpen((prev) => ({ ...prev, price: !prev.price }))
+          }
         >
-          Rentang Harga
+          <span>Rentang Harga</span>
           {sectionsOpen.price ? <FiChevronUp /> : <FiChevronDown />}
         </button>
-
         {sectionsOpen.price && (
-          <div className="mt-3 space-y-3">
-            <div className="flex items-center space-x-2">
+          <div className="mt-2.5 space-y-2.5">
+            <div className="flex items-center gap-2">
               <input
-                type="text"
+                type="number"
+                min={0}
                 placeholder="Min"
                 value={priceRange.min}
                 onChange={(e) =>
                   setPriceRange({ ...priceRange, min: e.target.value })
                 }
-                className="flex-1 w-full border border-gray-300 rounded-md py-1 px-2 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-md py-1.5 px-2 text-xs focus:outline-none focus:border-teal-600"
               />
-              <span className="text-gray-500">-</span>
+              <span className="text-gray-400">-</span>
               <input
-                type="text"
+                type="number"
+                min={0}
                 placeholder="Max"
                 value={priceRange.max}
                 onChange={(e) =>
                   setPriceRange({ ...priceRange, max: e.target.value })
                 }
-                className="flex-1 w-full border border-gray-300 rounded-md py-1 px-2 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-md py-1.5 px-2 text-xs focus:outline-none focus:border-teal-600"
               />
             </div>
-
-            {/* Tombol rentang harga */}
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: "< Rp100rb", min: "0", max: "100000" },
-                { label: "< Rp200rb", min: "0", max: "200000" },
-                { label: "Rp200rb - Rp500rb", min: "200000", max: "500000" },
-                { label: "> Rp500rb", min: "500000", max: "" },
-              ].map((range, idx) => (
+            <div className="grid grid-cols-2 gap-1.5">
+              {PRICE_PRESETS.map((preset) => (
                 <button
-                  key={idx}
-                  className="text-xs border border-gray-300 rounded-md py-1 px-2 hover:border-teal-500 hover:text-teal-500"
+                  key={preset.label}
+                  type="button"
                   onClick={() =>
-                    setPriceRange({ min: range.min, max: range.max })
+                    setPriceRange({ min: preset.min, max: preset.max })
                   }
+                  className="text-[11px] border border-gray-200 rounded-md py-1 px-1.5 text-gray-600 hover:border-teal-500 hover:text-teal-600 transition-colors"
                 >
-                  {range.label}
+                  {preset.label}
                 </button>
               ))}
             </div>
@@ -205,304 +190,252 @@ const FilterSection = ({
         )}
       </div>
 
-      {/* Filter Lokasi */}
-      <div className="pb-4">
-        <button
-          className="w-full flex justify-between items-center font-medium text-gray-800"
-          onClick={() => toggleSection("location")}
-        >
-          Lokasi
-          {sectionsOpen.location ? <FiChevronUp /> : <FiChevronDown />}
-        </button>
-
-        {sectionsOpen.location && (
-          <div className="mt-3 space-y-2">
-            {locations.map((location) => (
-              <label
-                key={location.id}
-                className="flex items-center custom-checkbox"
-              >
-                <input
-                  type="checkbox"
-                  checked={location.checked}
-                  onChange={() => handleLocationChange(location.id)}
-                  className="hidden"
-                />
-                <span className="checkmark"></span>
-                <span className="ml-2 text-sm text-gray-700">
-                  {location.name}
-                </span>
-                <span className="ml-auto text-xs text-gray-500">
-                  ({location.count})
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Lokasi */}
+      {locations.length > 0 && (
+        <div>
+          <button
+            type="button"
+            className="w-full flex justify-between items-center font-medium text-gray-800"
+            onClick={() =>
+              setSectionsOpen((prev) => ({
+                ...prev,
+                location: !prev.location,
+              }))
+            }
+          >
+            <span>Lokasi</span>
+            {sectionsOpen.location ? <FiChevronUp /> : <FiChevronDown />}
+          </button>
+          {sectionsOpen.location && (
+            <div className="mt-2.5 space-y-2 max-h-48 overflow-y-auto pr-1">
+              {locations.map((opt) => (
+                <label
+                  key={opt.id}
+                  className="flex items-center gap-2 cursor-pointer text-gray-700"
+                >
+                  <input
+                    type="checkbox"
+                    checked={opt.checked}
+                    onChange={() =>
+                      toggleOption(locations, setLocations, opt.id)
+                    }
+                    className="rounded border-gray-300 text-teal-600 focus:ring-0"
+                  />
+                  <span className="truncate">{opt.name}</span>
+                  <span className="ml-auto text-xs text-gray-400">
+                    ({opt.count})
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
-};
+}
 
-// Drawer filter untuk mobile
-const MobileFilterDrawer = ({
-  isOpen,
-  setIsOpen,
-  conditions,
-  setConditions,
-  priceRange,
-  setPriceRange,
-  locations,
-  setLocations,
-  applyFilters,
-}: {
-  isOpen: boolean;
-  setIsOpen: (val: boolean) => void;
-  conditions: FilterOption[];
-  setConditions: (val: FilterOption[]) => void;
-  priceRange: PriceRange;
-  setPriceRange: (val: PriceRange) => void;
-  locations: FilterOption[];
-  setLocations: (val: FilterOption[]) => void;
-  applyFilters: () => void;
-}) => (
-  <>
-    {/* Overlay */}
-    {isOpen && (
-      <div
-        className="fixed inset-0 bg-black/40 bg-opacity-50 z-40 md:hidden"
-        onClick={() => setIsOpen(false)}
-      />
-    )}
-
-    {/* Drawer */}
-    <div
-      className={`fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl transform ${
-        isOpen ? "translate-y-0" : "translate-y-full"
-      } transition-transform duration-300 md:hidden max-h-[80vh] flex flex-col`}
-    >
-      <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white flex-shrink-0">
-        <h3 className="font-medium text-gray-800">Filter</h3>
-        <button
-          onClick={() => setIsOpen(false)}
-          className="p-1 rounded-full hover:bg-gray-100"
-        >
-          <FiX />
-        </button>
-      </div>
-
-      <div className="p-4 overflow-y-auto flex-grow">
-        {/* Konten filter - sama dengan sidebar */}
-        <FilterSection
-          conditions={conditions}
-          setConditions={setConditions}
-          priceRange={priceRange}
-          setPriceRange={setPriceRange}
-          locations={locations}
-          setLocations={setLocations}
-        />
-      </div>
-
-      <div className="p-4 border-t border-gray-200 flex space-x-3 flex-shrink-0">
-        <button
-          className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-600 font-medium"
-          onClick={() => {
-            setConditions(conditions.map((c) => ({ ...c, checked: false })));
-            setPriceRange({ min: "", max: "" });
-            setLocations(locations.map((l) => ({ ...l, checked: false })));
-          }}
-        >
-          Reset
-        </button>
-        <button
-          className="flex-1 py-2 bg-teal-600 text-white rounded-lg font-medium"
-          onClick={() => {
-            applyFilters();
-            setIsOpen(false);
-          }}
-        >
-          Terapkan
-        </button>
-      </div>
-    </div>
-  </>
-);
+function mergeChecked(
+  incoming: FilterOption[],
+  previous: FilterOption[]
+): FilterOption[] {
+  const checkedSet = new Set(
+    previous.filter((o) => o.checked).map((o) => o.id)
+  );
+  return incoming.map((o) => ({ ...o, checked: checkedSet.has(o.id) }));
+}
 
 function SearchResults() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const query = searchParams?.get("q") || "";
-  const categoryParam = searchParams?.get("category") || "";
+  const { data: session } = useSession();
 
-  const [results, setResults] = useState<ProductFromAPI[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string>(categoryParam);
-  const [showMobileFilter, setShowMobileFilter] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [wishlistItems, setWishlistItems] = useState<Set<string>>(new Set());
+  const query = (searchParams?.get("q") || "").trim();
+  const categoryParam = (searchParams?.get("category") || "").trim();
 
-  // State filter
-  const [conditions, setConditions] = useState<FilterOption[]>([
-    { id: "new", name: "Baru", count: 120, checked: false },
-    { id: "like-new", name: "Seperti Baru", count: 85, checked: false },
-    { id: "good", name: "Baik", count: 210, checked: false },
-    { id: "used", name: "Bekas", count: 340, checked: false },
-  ]);
-
+  const [results, setResults] = useState<ProductCatalogItem[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [conditions, setConditions] = useState<FilterOption[]>([]);
+  const [locations, setLocations] = useState<FilterOption[]>([]);
   const [priceRange, setPriceRange] = useState<PriceRange>({
     min: "",
     max: "",
   });
+  const [sort, setSort] = useState<"newest" | "popular" | "price_asc" | "price_desc">(
+    "newest"
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const [wishlistItems, setWishlistItems] = useState<Set<string>>(new Set());
+  const abortRef = useRef<AbortController | null>(null);
+  const lastFilterQueryRef = useRef<string | null>(null);
 
-  const [locations, setLocations] = useState<FilterOption[]>([
-    { id: "jakarta", name: "Jakarta", count: 235, checked: false },
-    { id: "bandung", name: "Bandung", count: 98, checked: false },
-    { id: "surabaya", name: "Surabaya", count: 87, checked: false },
-    { id: "jogja", name: "Yogyakarta", count: 65, checked: false },
-    { id: "semarang", name: "Semarang", count: 44, checked: false },
-  ]);
-
-  // Ambil data wishlist
+  // Muat wishlist user 1 kali saat login
   useEffect(() => {
-    const fetchWishlist = async () => {
-      try {
-        const response = await fetch("/api/wishlist");
-        if (response.ok) {
-          const data = await response.json();
-          const wishlistIds = new Set<string>(
-            data.map((item: any) => item.productId)
-          );
-          setWishlistItems(wishlistIds);
-        }
-      } catch (error) {
-        console.error("Failed to fetch wishlist:", error);
-      }
+    if (!session?.user?.id) {
+      setWishlistItems(new Set());
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/wishlist")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list: { productId: string }[] = Array.isArray(data.wishlist)
+          ? data.wishlist
+          : [];
+        setWishlistItems(new Set(list.map((item) => item.productId)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
     };
-    fetchWishlist();
-  }, []);
+  }, [session?.user?.id]);
 
-  // Handler ubah wishlist
   const handleWishlistToggle = async (productId: string) => {
-    const isCurrentlyInWishlist = wishlistItems.has(productId);
-
+    if (!session?.user) {
+      showToast("Silakan login untuk menggunakan wishlist", "error");
+      return;
+    }
+    const isIn = wishlistItems.has(productId);
     try {
-      const method = isCurrentlyInWishlist ? "DELETE" : "POST";
-      const product = results.find((p) => p.id === productId);
-
-      // Debug log untuk melihat data yang dikirim
-      const requestData = {
-        productId: productId,
-        productName: product?.title,
-        productImage:
-          product?.images?.[0]?.url || "/images/placeholder-product.svg",
-        price: product?.price,
-        sellerName: product?.sellerInfo?.name,
-      };
-
-      console.log("Sending wishlist request:", { method, requestData });
-
-      const response = await fetch(
-        `/api/wishlist${method === "DELETE" ? `?productId=${productId}` : ""}`,
+      const res = await fetch(
+        isIn
+          ? `/api/wishlist?productId=${encodeURIComponent(productId)}`
+          : "/api/wishlist",
         {
-          method,
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: method === "DELETE" ? undefined : JSON.stringify(requestData),
+          method: isIn ? "DELETE" : "POST",
+          headers: isIn ? undefined : { "Content-Type": "application/json" },
+          body: isIn ? undefined : JSON.stringify({ productId }),
         }
       );
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        console.error("Wishlist API error:", errorData);
-        throw new Error(`Failed to update wishlist: ${response.status}`);
-      }
-
-      // Perbarui local state
+      if (!res.ok) throw new Error("Gagal mengubah wishlist");
       setWishlistItems((prev) => {
-        const newSet = new Set(prev);
-        if (isCurrentlyInWishlist) {
-          newSet.delete(productId);
-        } else {
-          newSet.add(productId);
-        }
-        return newSet;
+        const next = new Set(prev);
+        if (isIn) next.delete(productId);
+        else next.add(productId);
+        return next;
       });
-    } catch (error) {
-      console.error("Failed to update wishlist:", error);
-      toast.error("Gagal mengubah wishlist");
+      showToast(
+        isIn ? "Dihapus dari wishlist!" : "Ditambahkan ke wishlist!",
+        "success"
+      );
+    } catch {
+      showToast("Gagal mengubah wishlist", "error");
     }
   };
 
-  const applyFilters = () => {
-    fetchResults();
-  };
+  const fetchResults = useCallback(
+    async (targetPage = 1, append = false) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      if (append) setIsLoadingMore(true);
+      else setIsLoading(true);
+      setError(null);
+
+      try {
+        const needFilters = !append && lastFilterQueryRef.current !== query;
+        const params = new URLSearchParams({
+          limit: "24",
+          page: String(targetPage),
+          sort,
+        });
+        if (needFilters) params.set("getFilters", "true");
+        if (query) params.set("search", query);
+        if (categoryParam) params.set("category", categoryParam);
+        const selectedConditions = conditions
+          .filter((c) => c.checked)
+          .map((c) => c.id);
+        if (selectedConditions.length > 0) {
+          params.set("conditions", selectedConditions.join(","));
+        }
+        if (priceRange.min) params.set("minPrice", priceRange.min);
+        if (priceRange.max) params.set("maxPrice", priceRange.max);
+        const selectedLocations = locations
+          .filter((l) => l.checked)
+          .map((l) => l.id);
+        if (selectedLocations.length > 0) {
+          params.set("locations", selectedLocations.join(","));
+        }
+
+        const res = await fetch(`/api/products?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json.error || "Gagal mengambil hasil pencarian.");
+        }
+
+        const incoming: ProductCatalogItem[] = Array.isArray(json.data)
+          ? json.data
+          : [];
+        setResults((prev) => (append ? [...prev, ...incoming] : incoming));
+        setPage(targetPage);
+        setHasMore(Boolean(json.pagination?.hasMore));
+
+        if (json.filters) {
+          lastFilterQueryRef.current = query;
+          setConditions((prev) =>
+            mergeChecked(json.filters.conditions || [], prev)
+          );
+          setLocations((prev) =>
+            mergeChecked(json.filters.locations || [], prev)
+          );
+          if (Array.isArray(json.filters.categories)) {
+            setCategories(json.filters.categories);
+          }
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+      } finally {
+        if (abortRef.current === controller) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    [query, categoryParam, sort, conditions, locations, priceRange]
+  );
+
+  // Batalkan request yang masih berjalan saat unmount
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
+
+  // Trigger otomatis saat keyword, kategori, atau sortir berubah
+  useEffect(() => {
+    fetchResults(1, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, categoryParam, sort]);
 
   const handleCategoryClick = (categoryId: string) => {
-    setActiveCategory(categoryId);
     const params = new URLSearchParams(searchParams?.toString() || "");
-    params.set("category", categoryId);
+    if (categoryId) params.set("category", categoryId);
+    else params.delete("category");
     router.push(`/search?${params.toString()}`);
   };
 
-  const fetchResults = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      let apiUrl = `/api/products?search=${encodeURIComponent(query)}&limit=20&getFilters=true`;
-      if (activeCategory)
-        apiUrl += `&category=${encodeURIComponent(activeCategory)}`;
-      const selectedConditions = conditions
-        .filter((c) => c.checked)
-        .map((c) => c.id);
-      if (selectedConditions.length > 0)
-        apiUrl += `&conditions=${selectedConditions.join(",")}`;
-      if (priceRange.min) apiUrl += `&minPrice=${priceRange.min}`;
-      if (priceRange.max) apiUrl += `&maxPrice=${priceRange.max}`;
-      const selectedLocations = locations
-        .filter((l) => l.checked)
-        .map((l) => l.id);
-      if (selectedLocations.length > 0)
-        apiUrl += `&locations=${selectedLocations.join(",")}`;
-
-      const res = await fetch(apiUrl);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Gagal mengambil hasil pencarian.");
-      }
-      const data = await res.json();
-      setResults(data?.data || []);
-      // Perbarui data filter jika tersedia
-      if (data.filters) {
-        setConditions(data.filters.conditions || conditions);
-        setLocations(data.filters.locations || locations);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
-    } finally {
-      setIsLoading(false);
-    }
+  const resetFilters = () => {
+    setConditions((prev) => prev.map((c) => ({ ...c, checked: false })));
+    setLocations((prev) => prev.map((l) => ({ ...l, checked: false })));
+    setPriceRange({ min: "", max: "" });
   };
-
-  useEffect(() => {
-    if (query) {
-      fetchResults();
-    } else {
-      setResults([]);
-      setIsLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, activeCategory]);
 
   return (
     <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
-        {/* Sidebar Filter - Sembunyi di mobile */}
-        <aside className="hidden md:block w-64 lg:w-54 flex-shrink-0">
-          <div className="sticky top-32 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-            <h2 className="font-semibold text-gray-800 text-lg mb-4 flex items-center">
-              <FiFilter className="mr-2" /> Filter
+      <div className="flex flex-col md:flex-row gap-6">
+        {/* Sidebar Filter Desktop */}
+        <aside className="hidden md:block w-56 flex-shrink-0">
+          <div className="sticky top-28 bg-white rounded-xl border border-gray-200 p-4 space-y-4">
+            <h2 className="font-semibold text-gray-800 text-sm flex items-center gap-2">
+              <FiFilter className="text-teal-600" /> Filter
             </h2>
             <FilterSection
               conditions={conditions}
@@ -512,190 +445,254 @@ function SearchResults() {
               locations={locations}
               setLocations={setLocations}
             />
-            <button
-              onClick={applyFilters}
-              className="w-full mt-4 py-2 bg-teal-600 text-white rounded-lg font-medium hover:bg-teal-700 transition-colors"
-            >
-              Terapkan Filter
-            </button>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="flex-1 py-1.5 text-xs font-medium border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchResults(1, false)}
+                className="flex-1 py-1.5 text-xs font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+              >
+                Terapkan
+              </button>
+            </div>
           </div>
         </aside>
 
         {/* Konten Utama */}
-        <main className="flex-1 w-99 pl-1  sm:min-w-[1000px]">
-          {/* Header hasil */}
-          <div className="flex flex-col sm:flex-row items-center sm:items-center justify-between mb-6 gap-4">
+        <main className="flex-1 min-w-0">
+          {/* Header hasil + sortir */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              {query && !isLoading && (
-                <h1 className="text-xl font-semibold text-gray-800 break-words">
-                  Hasil untuk:{" "}
-                  <span className="text-teal-600">&quot;{query}&quot;</span>
-                  {results.length > 0 && (
-                    <span className="text-sm font-normal text-gray-500 ml-2">
-                      ({results.length} produk)
-                    </span>
-                  )}
-                </h1>
-              )}
+              <h1 className="text-lg font-bold text-gray-900 break-words">
+                {query ? (
+                  <>
+                    Hasil untuk:{" "}
+                    <span className="text-teal-600">&ldquo;{query}&rdquo;</span>
+                  </>
+                ) : categoryParam ? (
+                  <>
+                    Kategori:{" "}
+                    <span className="text-teal-600">{categoryParam}</span>
+                  </>
+                ) : (
+                  "Semua Produk"
+                )}
+              </h1>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {isLoading
+                  ? "Sedang menampilkan produk..."
+                  : `Menampilkan ${results.length} produk`}
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="flex border border-gray-300 rounded-lg overflow-hidden">
-                <button
-                  aria-label="Grid View"
-                  className={`p-2 ${viewMode === "grid" ? "bg-teal-50 text-teal-600" : "bg-white text-gray-600"}`}
-                  onClick={() => setViewMode("grid")}
-                >
-                  <FiGrid size={18} />
-                </button>
-                <button
-                  aria-label="List View"
-                  className={`p-2 ${viewMode === "list" ? "bg-teal-50 text-teal-600" : "bg-white text-gray-600"}`}
-                  onClick={() => setViewMode("list")}
-                >
-                  <FiList size={18} />
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <CustomSelect
+                ariaLabel="Urutkan hasil pencarian"
+                value={sort}
+                options={[...SORT_OPTIONS]}
+                onChange={setSort}
+              />
 
               <button
-                className="md:hidden flex items-center justify-center px-4 py-2 bg-white border border-gray-300 rounded-lg shadow-sm text-gray-700"
+                type="button"
+                className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-medium text-gray-700"
                 onClick={() => setShowMobileFilter(true)}
               >
-                <FiFilter className="mr-2" /> Filter
+                <FiFilter /> Filter
               </button>
             </div>
           </div>
 
-          {/* Baris kategori gulir */}
-          <div className="overflow-x-auto hide-scrollbar mb-6">
-            <div className="flex space-x-2 py-2 min-w-max">
-              <button
-                className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeCategory === "" ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200"}`}
-                onClick={() => handleCategoryClick("")}
-              >
-                Semua
-              </button>
-              {categories.map((category) => (
+          {/* Pill Kategori dari DB (tanpa scrollbar) */}
+          {categories.length > 0 && (
+            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-2 mb-4">
+              <div className="flex gap-2 min-w-max">
                 <button
-                  key={category.id}
-                  className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center ${activeCategory === category.id ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-800 hover:bg-gray-200"}`}
-                  onClick={() => handleCategoryClick(category.id)}
+                  type="button"
+                  onClick={() => handleCategoryClick("")}
+                  className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    categoryParam === ""
+                      ? "bg-teal-600 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
                 >
-                  <span className="mr-1.5">{category.icon}</span>{" "}
-                  {category.name}
+                  Semua
                 </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategoryClick(cat.id)}
+                    className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                      categoryParam.toLowerCase() === cat.id.toLowerCase()
+                        ? "bg-teal-600 text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Grid Produk */}
+          {isLoading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+              {Array.from({ length: 10 }, (_, i) => (
+                <SkeletonCard key={i} />
               ))}
             </div>
-          </div>
-
-          {/* Grid / List Produk */}
-          {isLoading ? (
-            <div className="grid grid-cols-3 md:grid-cols-4 flex-col justify-center items-center lg:grid-cols-5 gap-4">
-              {Array(8)
-                .fill(0)
-                .map((_, i) => (
-                  <SkeletonCard key={`search-skeleton-${i}`} />
-                ))}
-            </div>
           ) : error ? (
-            <div className="text-center py-10 text-red-600 bg-red-50 p-4 rounded-lg shadow-sm">
+            <div className="text-center py-10 text-red-600 bg-red-50 border border-red-100 p-4 rounded-xl text-sm">
               <p className="font-semibold">Oops! Terjadi Kesalahan</p>
               <p>{error}</p>
             </div>
           ) : results.length > 0 ? (
-            <div
-              className={`grid ${viewMode === "grid" ? "grid-cols-2 md:grid-cols-4 lg:grid-cols-5" : "grid-cols-2"} gap-4 justify-items-center`}
-            >
-              {results.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={{
-                    id: product.id,
-                    slug: product.slug,
-                    title: product.title,
-                    price: product.price, // Konversi kembali ke sen untuk ProductCard
-                    images: product.images,
-                    condition: product.condition?.toLowerCase() || "used",
-                    sellerName: product.sellerInfo?.name || "Penjual",
-                    storeId: product.sellerInfo?.id || product.id,
-                    storeName: product.sellerInfo?.name || "Toko",
-                    storeImage: product.sellerInfo?.logoUrl || undefined,
-                  }}
-                  isInWishlist={wishlistItems.has(product.id)}
-                  onWishlistToggle={handleWishlistToggle}
-                />
-              ))}
-            </div>
-          ) : query ? (
-            <div className="text-center py-16 bg-gray-50 rounded-lg">
-              <FiInbox className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-              <h2 className="text-xl font-semibold text-gray-700">
-                Tidak Ada Produk Ditemukan
-              </h2>
-              <p className="text-gray-500 mt-1">
-                Coba kata kunci lain atau ubah filter Anda.
-              </p>
-            </div>
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                {results.map((product, idx) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    index={idx}
+                    isInWishlist={wishlistItems.has(product.id)}
+                    onWishlistToggle={handleWishlistToggle}
+                  />
+                ))}
+              </div>
+              {hasMore && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    disabled={isLoadingMore}
+                    onClick={() => fetchResults(page + 1, true)}
+                    className="inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-medium bg-white border border-gray-300 text-gray-700 rounded-lg hover:border-teal-600 hover:text-teal-700 disabled:opacity-60 transition-colors"
+                  >
+                    {isLoadingMore && <FiLoader className="animate-spin w-4 h-4" />}
+                    {isLoadingMore ? "Memuat..." : "Muat Lebih Banyak"}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
-            <div className="text-center py-16 bg-gray-50 rounded-lg">
-              <h2 className="text-xl font-semibold text-gray-700">
-                Halaman Pencarian
-              </h2>
-              <p className="text-gray-500 mt-1">
-                Gunakan bar pencarian di atas untuk mencari produk.
-              </p>
+            <div className="text-center py-16 bg-white rounded-xl border border-dashed border-gray-200 space-y-3">
+              <FiInbox className="mx-auto h-10 w-10 text-gray-300" />
+              <div>
+                <h2 className="text-base font-semibold text-gray-800">
+                  Tidak Ada Produk Ditemukan
+                </h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  Coba kata kunci lain atau ubah filter pencarian Anda.
+                </p>
+              </div>
+              {(query || categoryParam) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters();
+                    router.push("/search");
+                  }}
+                  className="inline-flex items-center px-4 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors"
+                >
+                  Lihat Semua Produk
+                </button>
+              )}
             </div>
           )}
         </main>
       </div>
 
-      <MobileFilterDrawer
-        isOpen={showMobileFilter}
-        setIsOpen={setShowMobileFilter}
-        conditions={conditions}
-        setConditions={setConditions}
-        priceRange={priceRange}
-        setPriceRange={setPriceRange}
-        locations={locations}
-        setLocations={setLocations}
-        applyFilters={applyFilters}
-      />
+      {/* Drawer Filter Mobile */}
+      {showMobileFilter && (
+        <div className="fixed inset-0 z-[1000] md:hidden flex justify-end">
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setShowMobileFilter(false)}
+          />
+          <div className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-xl">
+            <div className="flex items-center justify-between p-4 border-b border-gray-100">
+              <h2 className="font-semibold text-gray-800 text-sm flex items-center gap-2">
+                <FiFilter className="text-teal-600" /> Filter
+              </h2>
+              <button
+                type="button"
+                aria-label="Tutup filter"
+                onClick={() => setShowMobileFilter(false)}
+                className="p-1 text-gray-500 hover:text-gray-800"
+              >
+                <FiX />
+              </button>
+            </div>
+            <div className="p-4 flex-1 overflow-y-auto">
+              <FilterSection
+                conditions={conditions}
+                setConditions={setConditions}
+                priceRange={priceRange}
+                setPriceRange={setPriceRange}
+                locations={locations}
+                setLocations={setLocations}
+              />
+            </div>
+            <div className="p-4 border-t border-gray-100 flex gap-2">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="flex-1 py-2 text-xs font-medium border border-gray-300 rounded-lg text-gray-600"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  fetchResults(1, false);
+                  setShowMobileFilter(false);
+                }}
+                className="flex-1 py-2 text-xs font-medium bg-teal-600 text-white rounded-lg"
+              >
+                Terapkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function SearchPageContainer() {
   return (
-    <div className="pt-24">
-      <header className="bg-white w-full py-4 shadow-sm sticky top-16 z-996 rounded-b-lg">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <Suspense
-            fallback={
-              <div className="h-10 bg-gray-200 rounded-full animate-pulse max-w-6xl mx-auto"></div>
-            }
-          >
-            {/* Pembungkus SearchBar Terpusat */}
-            <div className="w-100 sm:w-3xl mx-auto">
-              <SearchBar
-                placeholder="Temukan barang bekas impianmu..."
-                className="w-full"
-              />
-            </div>
-          </Suspense>
-        </div>
-      </header>
-
-      <div className="py-6">
+    <div className="w-full min-h-screen bg-gray-50 pt-4 pb-12">
+      <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 mb-5">
         <Suspense
           fallback={
-            <div className="flex justify-center items-center min-h-[calc(100vh-8rem)]">
-              <FiLoader className="animate-spin text-3xl text-teal-500" />
-            </div>
+            <div className="h-10 bg-gray-200 rounded-full animate-pulse max-w-2xl mx-auto" />
           }
         >
-          <SearchResults />
+          <div className="max-w-2xl mx-auto">
+            <SearchBar
+              placeholder="Temukan barang bekas impianmu..."
+              className="w-full"
+            />
+          </div>
         </Suspense>
       </div>
+
+      <Suspense
+        fallback={
+          <div className="flex justify-center items-center min-h-[50vh]">
+            <FiLoader className="animate-spin text-2xl text-teal-600" />
+          </div>
+        }
+      >
+        <SearchResults />
+      </Suspense>
     </div>
   );
 }

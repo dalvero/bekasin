@@ -10,6 +10,7 @@ import {
   FiAlertCircle,
   FiSearch,
 } from "react-icons/fi";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 import type { SellerReview as Review } from "@/types/product";
 
@@ -151,25 +152,27 @@ export default function ReviewsPage() {
 
           {/* Dropdown Filter */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <select
+            <CustomSelect
               value={filter.rating?.toString() || ""}
-              onChange={(e) =>
+              onChange={(val) =>
                 setFilter((prev) => ({
                   ...prev,
-                  rating: e.target.value ? Number(e.target.value) : null,
+                  rating: val ? Number(val) : null,
                 }))
               }
-              className="w-full px-3 py-2 text-sm border bg-white border-gray-300 rounded-md focus:outline-none focus:border-teal-600"
-            >
-              <option value="">Semua Rating</option>
-              {[5, 4, 3, 2, 1].map((rating) => (
-                <option key={rating} value={rating}>
-                  {rating} Bintang
-                </option>
-              ))}
-            </select>
+              ariaLabel="Filter rating ulasan"
+              align="left"
+              className="w-full"
+              options={[
+                { value: "", label: "Semua Rating" },
+                ...[5, 4, 3, 2, 1].map((rating) => ({
+                  value: String(rating),
+                  label: `${rating} Bintang`,
+                })),
+              ]}
+            />
 
-            <select
+            <CustomSelect
               value={
                 filter.hasResponse === null
                   ? ""
@@ -177,23 +180,21 @@ export default function ReviewsPage() {
                     ? "true"
                     : "false"
               }
-              onChange={(e) =>
+              onChange={(val) =>
                 setFilter((prev) => ({
                   ...prev,
-                  hasResponse:
-                    e.target.value === ""
-                      ? null
-                      : e.target.value === "true"
-                        ? true
-                        : false,
+                  hasResponse: val === "" ? null : val === "true",
                 }))
               }
-              className="w-full px-3 py-2 text-sm border bg-white border-gray-300 rounded-md focus:outline-none focus:border-teal-600"
-            >
-              <option value="">Status Respon</option>
-              <option value="true">Sudah Direspon</option>
-              <option value="false">Belum Direspon</option>
-            </select>
+              ariaLabel="Filter status respon ulasan"
+              align="left"
+              className="w-full"
+              options={[
+                { value: "", label: "Status Respon" },
+                { value: "true", label: "Sudah Direspon" },
+                { value: "false", label: "Belum Direspon" },
+              ]}
+            />
           </div>
         </div>
       </div>

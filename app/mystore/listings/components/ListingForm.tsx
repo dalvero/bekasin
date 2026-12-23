@@ -15,6 +15,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { showToast } from "@/app/components/CustomToast";
 import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 interface ListingFormState {
   title: string;
@@ -512,21 +513,32 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
             <label htmlFor="condition" className="block text-sm font-medium text-gray-700 mb-1">
               Kondisi <span className="text-red-500">*</span>
             </label>
-            <select
-              id="condition"
-              name="condition"
+            <CustomSelect
               value={formData.condition}
-              onChange={handleChange}
-              required
-              className={`${inputClass(Boolean(validationErrors.condition))} bg-white`}
-            >
-              <option value="">-- Pilih Kondisi --</option>
-              {CONDITION_OPTIONS.map((cond) => (
-                <option key={cond} value={cond}>
-                  {cond.replace("_", " ")}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => {
+                setFormData((prev) =>
+                  prev ? { ...prev, condition: val as Condition | "" } : null
+                );
+                if (validationErrors.condition) {
+                  setValidationErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.condition;
+                    return next;
+                  });
+                }
+              }}
+              ariaLabel="Kondisi produk"
+              placeholder="-- Pilih Kondisi --"
+              align="left"
+              className="w-full"
+              options={[
+                { value: "", label: "-- Pilih Kondisi --" },
+                ...CONDITION_OPTIONS.map((cond) => ({
+                  value: cond,
+                  label: cond.replace("_", " "),
+                })),
+              ]}
+            />
             {validationErrors.condition && (
               <p className="text-xs text-red-600 mt-1">{validationErrors.condition.join(", ")}</p>
             )}
@@ -536,21 +548,30 @@ export function ListingForm({ mode, listingId }: ListingFormProps) {
             <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">
               Kategori <span className="text-red-500">*</span>
             </label>
-            <select
-              id="category"
-              name="category"
+            <CustomSelect
               value={formData.category}
-              onChange={handleChange}
-              required
-              className={`${inputClass(Boolean(validationErrors.category))} bg-white`}
-            >
-              <option value="">-- Pilih Kategori --</option>
-              {activeCategoryOptions.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => {
+                setFormData((prev) => (prev ? { ...prev, category: val } : null));
+                if (validationErrors.category) {
+                  setValidationErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.category;
+                    return next;
+                  });
+                }
+              }}
+              ariaLabel="Kategori produk"
+              placeholder="-- Pilih Kategori --"
+              align="left"
+              className="w-full"
+              options={[
+                { value: "", label: "-- Pilih Kategori --" },
+                ...activeCategoryOptions.map((cat) => ({
+                  value: cat,
+                  label: cat,
+                })),
+              ]}
+            />
             {validationErrors.category && (
               <p className="text-xs text-red-600 mt-1">{validationErrors.category.join(", ")}</p>
             )}

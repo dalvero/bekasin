@@ -9,6 +9,7 @@ import { toast } from "react-hot-toast";
 import dynamic from "next/dynamic";
 import ImageWithFallback from "@/app/components/ImageWithFallback";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 const ReactQuill = dynamic(() => import("react-quill"), {
   ssr: false,
@@ -464,24 +465,26 @@ export default function ArticleEditorForm({
               >
                 Kategori
               </label>
-              <select
-                id="categories"
+              <CustomSelect
                 value={form.categoryId || ""}
-                onChange={(e) =>
+                onChange={(val) =>
                   setForm((prev) => ({
                     ...prev,
-                    categoryId: e.target.value || null,
+                    categoryId: val || null,
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 bg-white focus:outline-none focus:border-teal-500 text-gray-800 cursor-pointer"
-              >
-                <option value="">Pilih Kategori</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Kategori artikel"
+                placeholder="Pilih Kategori"
+                align="left"
+                className="w-full"
+                options={[
+                  { value: "", label: "Pilih Kategori" },
+                  ...categories.map((category) => ({
+                    value: category.id,
+                    label: category.name,
+                  })),
+                ]}
+              />
             </div>
 
             <div>
@@ -491,24 +494,23 @@ export default function ArticleEditorForm({
               >
                 Status Artikel
               </label>
-              <select
-                id="status"
+              <CustomSelect
                 value={form.status}
-                onChange={(e) =>
+                onChange={(val) =>
                   setForm((prev) => ({
                     ...prev,
-                    status: e.target.value as
-                      | "DRAFT"
-                      | "PUBLISHED"
-                      | "ARCHIVED",
+                    status: val as "DRAFT" | "PUBLISHED" | "ARCHIVED",
                   }))
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 bg-white focus:outline-none focus:border-teal-500 text-gray-800 cursor-pointer"
-              >
-                <option value="DRAFT">Draft</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="ARCHIVED">Archived</option>
-              </select>
+                ariaLabel="Status artikel"
+                align="left"
+                className="w-full"
+                options={[
+                  { value: "DRAFT", label: "Draft" },
+                  { value: "PUBLISHED", label: "Published" },
+                  { value: "ARCHIVED", label: "Archived" },
+                ]}
+              />
             </div>
           </div>
 

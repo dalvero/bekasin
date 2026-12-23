@@ -394,6 +394,14 @@ const ProductGrid = () => {
 
       {!loading && !error && products.length > 0 && (
         <>
+          <div className="flex items-center justify-end mb-2">
+            <Link
+              href="/search"
+              className="text-xs font-medium text-teal-600 hover:text-teal-700 hover:underline transition-colors"
+            >
+              Lihat Semua
+            </Link>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
             {currentProducts.map((product, index) => (
               <HomeProductCard

@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { Prisma, Condition } from "@prisma/client";
+import { extractFirstImage } from "@/lib/orders";
+import { checkRateLimit } from "@/lib/rateLimit";
 export const dynamic = "force-dynamic";
+
+const MAX_SEARCH_LENGTH = 100;
+const MAX_LOCATIONS = 5;
+const MAX_PRICE_INT4 = 2_147_483_647;
+const MAX_PAGE = 200;
+const PUBLIC_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+};
 
 interface TransformedProductListItem {
   id: string;
@@ -21,89 +31,147 @@ interface TransformedProductListItem {
   };
 }
 
+const CONDITION_LABELS: Record<Condition, string> = {
+  NEW_SEALED: "New Sealed",
+  LIKE_NEW: "Like New",
+  VERY_GOOD: "Very Good",
+  GOOD: "Good",
+  FAIR: "Fair",
+};
+
+const VALID_CONDITIONS = new Set<string>(Object.values(Condition));
+
 export async function GET(request: NextRequest) {
+  const limited = checkRateLimit(request, {
+    limit: 60,
+    windowMs: 60_000,
+    prefix: "products",
+  });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(request.url);
-    const searchQuery = searchParams.get("search") || "";
-    const categoryFilter = searchParams.get("category");
-    const conditionsFilter = searchParams.get("conditions");
-    const locationsFilter = searchParams.get("locations");
-    const minPrice = searchParams.get("minPrice");
-    const maxPrice = searchParams.get("maxPrice");
-    const limit = parseInt(searchParams.get("limit") || "24", 10);
+    const searchQuery = (searchParams.get("search") || "")
+      .trim()
+      .slice(0, MAX_SEARCH_LENGTH);
+    const categoryFilter = (searchParams.get("category") || "").trim().slice(0, 60);
+    const conditionsFilter = (searchParams.get("conditions") || "").trim();
+    const locationsFilter = (searchParams.get("locations") || "").trim();
+    const minPriceRaw = searchParams.get("minPrice");
+    const maxPriceRaw = searchParams.get("maxPrice");
+    const sortParam = (searchParams.get("sort") || "newest").toLowerCase();
+    const parsedLimit = parseInt(searchParams.get("limit") || "24", 10);
+    const limit = Number.isFinite(parsedLimit)
+      ? Math.min(60, Math.max(1, parsedLimit))
+      : 24;
+    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(parsedPage)
+      ? Math.min(MAX_PAGE, Math.max(1, parsedPage))
+      : 1;
     const getFilters = searchParams.get("getFilters") === "true";
 
-    const whereCondition: Prisma.ProductWhereInput = {
-      isPublished: true,
-      isSold: false,
-    };
+    const andConditions: Prisma.ProductWhereInput[] = [
+      { isPublished: true },
+      { isSold: false },
+    ];
 
     if (searchQuery) {
-      whereCondition.OR = [
-        {
-          title: { contains: searchQuery, mode: Prisma.QueryMode.insensitive },
-        },
-        {
-          description: {
-            contains: searchQuery,
-            mode: Prisma.QueryMode.insensitive,
+      andConditions.push({
+        OR: [
+          {
+            title: { contains: searchQuery, mode: Prisma.QueryMode.insensitive },
           },
-        },
-        {
-          category: {
-            contains: searchQuery,
-            mode: Prisma.QueryMode.insensitive,
+          {
+            description: {
+              contains: searchQuery,
+              mode: Prisma.QueryMode.insensitive,
+            },
           },
-        },
-        {
-          brand: { contains: searchQuery, mode: Prisma.QueryMode.insensitive },
-        },
-      ];
+          {
+            category: {
+              contains: searchQuery,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          },
+          {
+            brand: { contains: searchQuery, mode: Prisma.QueryMode.insensitive },
+          },
+        ],
+      });
     }
 
     if (categoryFilter) {
-      whereCondition.category = {
-        equals: categoryFilter,
-        mode: Prisma.QueryMode.insensitive,
-      };
+      andConditions.push({
+        category: {
+          equals: categoryFilter,
+          mode: Prisma.QueryMode.insensitive,
+        },
+      });
     }
 
     if (conditionsFilter) {
-      const conditionValues = conditionsFilter
+      const validValues = conditionsFilter
         .split(",")
-        .map((c) => c.toUpperCase()) as Condition[];
-      whereCondition.condition = { in: conditionValues };
+        .map((c) => c.trim().toUpperCase())
+        .filter((c) => VALID_CONDITIONS.has(c)) as Condition[];
+      if (validValues.length > 0) {
+        andConditions.push({ condition: { in: validValues } });
+      }
     }
 
     if (locationsFilter) {
-      const locations = locationsFilter.split(",");
-      if (!whereCondition.OR) whereCondition.OR = [];
-      whereCondition.OR.push(
-        ...locations.map((loc) => ({
-          locationCity: { contains: loc, mode: Prisma.QueryMode.insensitive },
-        })),
-        ...locations.map((loc) => ({
-          locationProvince: {
-            contains: loc,
-            mode: Prisma.QueryMode.insensitive,
-          },
-        }))
-      );
+      const locations = locationsFilter
+        .split(",")
+        .map((loc) => loc.trim().slice(0, 60))
+        .filter(Boolean)
+        .slice(0, MAX_LOCATIONS);
+      if (locations.length > 0) {
+        andConditions.push({
+          OR: locations.flatMap((loc) => [
+            {
+              locationCity: {
+                contains: loc,
+                mode: Prisma.QueryMode.insensitive,
+              },
+            },
+            {
+              locationProvince: {
+                contains: loc,
+                mode: Prisma.QueryMode.insensitive,
+              },
+            },
+          ]),
+        });
+      }
     }
 
-    if (minPrice || maxPrice) {
-      whereCondition.price = {};
-      if (minPrice) whereCondition.price.gte = parseInt(minPrice);
-      if (maxPrice) whereCondition.price.lte = parseInt(maxPrice);
+    const minPrice = minPriceRaw !== null && minPriceRaw !== "" ? Number(minPriceRaw) : NaN;
+    const maxPrice = maxPriceRaw !== null && maxPriceRaw !== "" ? Number(maxPriceRaw) : NaN;
+    if (
+      (Number.isFinite(minPrice) && minPrice >= 0) ||
+      (Number.isFinite(maxPrice) && maxPrice >= 0)
+    ) {
+      const priceFilter: Prisma.IntFilter = {};
+      if (Number.isFinite(minPrice) && minPrice >= 0) {
+        priceFilter.gte = Math.min(MAX_PRICE_INT4, Math.floor(minPrice));
+      }
+      if (Number.isFinite(maxPrice) && maxPrice >= 0) {
+        priceFilter.lte = Math.min(MAX_PRICE_INT4, Math.floor(maxPrice));
+      }
+      andConditions.push({ price: priceFilter });
     }
 
-    // Hitung filter jika diminta
+    const whereCondition: Prisma.ProductWhereInput = { AND: andConditions };
+
+    // Hitung opsi filter asli dari database bila diminta
     let filterData = null;
     if (getFilters) {
-      const baseWhere: Prisma.ProductWhereInput = {
-        isPublished: true,
-        isSold: false,
-        ...(searchQuery && {
+      const baseAnd: Prisma.ProductWhereInput[] = [
+        { isPublished: true },
+        { isSold: false },
+      ];
+      if (searchQuery) {
+        baseAnd.push({
           OR: [
             {
               title: {
@@ -130,54 +198,69 @@ export async function GET(request: NextRequest) {
               },
             },
           ],
-        }),
-        ...(categoryFilter && {
-          category: {
-            equals: categoryFilter,
-            mode: Prisma.QueryMode.insensitive,
-          },
-        }),
-      };
+        });
+      }
+      const baseWhere: Prisma.ProductWhereInput = { AND: baseAnd };
 
-      const [conditionCounts, locationCounts] = await Promise.all([
-        prisma.product.groupBy({
-          by: ["condition"],
-          where: baseWhere,
-          _count: { condition: true },
-        }),
-        prisma.product.groupBy({
-          by: ["locationCity"],
-          where: { ...baseWhere, locationCity: { not: null } },
-          _count: { locationCity: true },
-        }),
-      ]);
+      const [conditionCounts, locationCounts, categoryCounts] =
+        await Promise.all([
+          prisma.product.groupBy({
+            by: ["condition"],
+            where: baseWhere,
+            _count: { condition: true },
+          }),
+          prisma.product.groupBy({
+            by: ["locationCity"],
+            where: { AND: [...baseAnd, { locationCity: { not: null } }] },
+            _count: { locationCity: true },
+          }),
+          prisma.product.groupBy({
+            by: ["category"],
+            where: baseWhere,
+            _count: { category: true },
+          }),
+        ]);
 
       filterData = {
         conditions: conditionCounts.map((item) => ({
-          id: item.condition.toLowerCase(),
-          name:
-            item.condition === Condition.NEW_SEALED
-              ? "Baru"
-              : item.condition === Condition.LIKE_NEW
-                ? "Seperti Baru"
-                : item.condition === Condition.GOOD
-                  ? "Baik"
-                  : "Bekas",
+          id: item.condition,
+          name: CONDITION_LABELS[item.condition] || item.condition,
           count: item._count?.condition || 0,
           checked: false,
         })),
-        locations: locationCounts.slice(0, 10).map((item) => ({
-          id: item.locationCity?.toLowerCase() || "",
-          name: item.locationCity || "",
-          count: item._count?.locationCity || 0,
-          checked: false,
-        })),
+        locations: locationCounts
+          .filter((item) => item.locationCity)
+          .slice(0, 12)
+          .map((item) => ({
+            id: item.locationCity as string,
+            name: item.locationCity as string,
+            count: item._count?.locationCity || 0,
+            checked: false,
+          })),
+        categories: categoryCounts
+          .filter((item) => item.category)
+          .map((item) => ({
+            id: item.category,
+            name: item.category,
+            count: item._count?.category || 0,
+          })),
       };
+    }
+
+    let orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+      { createdAt: "desc" },
+    ];
+    if (sortParam === "popular") {
+      orderBy = [{ views: "desc" }, { createdAt: "desc" }];
+    } else if (sortParam === "price_asc") {
+      orderBy = [{ price: "asc" }, { createdAt: "desc" }];
+    } else if (sortParam === "price_desc") {
+      orderBy = [{ price: "desc" }, { createdAt: "desc" }];
     }
 
     const productsFromDb = await prisma.product.findMany({
       where: whereCondition,
-      orderBy: { createdAt: "desc" },
+      orderBy,
       select: {
         id: true,
         title: true,
@@ -187,7 +270,6 @@ export async function GET(request: NextRequest) {
         condition: true,
         locationCity: true,
         locationProvince: true,
-
         seller: {
           select: {
             id: true,
@@ -203,50 +285,33 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      take: limit,
+      skip: (page - 1) * limit,
+      take: limit + 1,
     });
 
-    const transformedProducts: TransformedProductListItem[] =
-      productsFromDb.map((product) => {
-        let parsedImages: string[] = [];
-        if (
-          product.images &&
-          typeof product.images === "object" &&
-          !Array.isArray(product.images) &&
-          product.images !== null
-        ) {
-        } else if (Array.isArray(product.images)) {
-          parsedImages = product.images.filter(
-            (img) => typeof img === "string"
-          ) as string[];
-        } else if (typeof product.images === "string") {
-          try {
-            const temp = JSON.parse(product.images);
-            if (Array.isArray(temp))
-              parsedImages = temp.filter((img) => typeof img === "string");
-          } catch {}
-        }
+    const hasMore = productsFromDb.length > limit;
+    const pageRows = hasMore ? productsFromDb.slice(0, limit) : productsFromDb;
 
+    const transformedProducts: TransformedProductListItem[] =
+      pageRows.map((product) => {
+        const thumbUrl = extractFirstImage(product.images);
         const sellerName =
           product.seller.storeProfile?.storeName ||
           product.seller.name ||
           "Penjual Terpercaya";
-
         const sellerLogo =
           product.seller.storeProfile?.logoUrl ||
           product.seller.image ||
           "/images/default-store-logo.png";
-
-        const storeSlug = product.seller.storeProfile?.slug;
 
         return {
           id: product.id,
           title: product.title,
           slug: product.id,
           price: product.price,
-          images: parsedImages
-            .slice(0, 1)
-            .map((url, index) => ({ id: `${product.id}-thumb-${index}`, url })),
+          images: thumbUrl
+            ? [{ id: `${product.id}-thumb-0`, url: thumbUrl }]
+            : [],
           category: product.category,
           condition: product.condition,
           locationCity: product.locationCity,
@@ -255,26 +320,23 @@ export async function GET(request: NextRequest) {
             id: product.seller.id,
             name: sellerName,
             logoUrl: sellerLogo,
-            storeSlug: storeSlug,
+            storeSlug: product.seller.storeProfile?.slug,
           },
         };
       });
 
-    const response = {
-      data: transformedProducts,
-      ...(filterData && { filters: filterData }),
-    };
-
-    return NextResponse.json(response);
-  } catch (error) {
-    console.error("Error fetching public products API (route.ts):", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Gagal mengambil data produk.";
     return NextResponse.json(
       {
-        error: errorMessage,
-        details: process.env.NODE_ENV === "development" ? error : undefined,
+        data: transformedProducts,
+        pagination: { page, limit, hasMore },
+        ...(filterData && { filters: filterData }),
       },
+      { headers: PUBLIC_CACHE_HEADERS }
+    );
+  } catch (error) {
+    console.error("Error fetching public products API:", error);
+    return NextResponse.json(
+      { error: "Gagal mengambil data produk." },
       { status: 500 }
     );
   }

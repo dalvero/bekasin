@@ -6,6 +6,7 @@ import Image from "next/image";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { FaStar } from "react-icons/fa";
 import RatingStars from "@/app/components/ui/RatingStars";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 import type { ProductReviewData } from "@/types";
 
 interface ProductReviewsSectionProps {
@@ -230,19 +231,17 @@ const ProductReviewsSection = ({
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <label htmlFor="review-sort" className="font-semibold text-gray-700">
-                Urutkan
-              </label>
-              <select
-                id="review-sort"
+              <span className="font-semibold text-gray-700">Urutkan</span>
+              <CustomSelect
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="cursor-pointer px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-teal-600"
-              >
-                <option value="newest">Terbaru</option>
-                <option value="highest">Rating Tertinggi</option>
-                <option value="lowest">Rating Terendah</option>
-              </select>
+                onChange={(val) => setSortBy(val as SortOption)}
+                ariaLabel="Urutkan ulasan"
+                options={[
+                  { value: "newest", label: "Terbaru" },
+                  { value: "highest", label: "Rating Tertinggi" },
+                  { value: "lowest", label: "Rating Terendah" },
+                ]}
+              />
             </div>
           </div>
 

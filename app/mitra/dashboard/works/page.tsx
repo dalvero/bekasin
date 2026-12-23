@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiFilter } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiSearch } from "react-icons/fi";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 import type { PartnerWork as Work } from "@/types/partner";
 
@@ -136,21 +137,20 @@ export default function WorksPage() {
             className="pl-9 sm:pl-10 w-full rounded-md bg-white border border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 py-2.5 sm:py-2 px-3 text-sm sm:text-base"
           />
         </div>
-        <div className="relative">
-          <FiFilter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4 sm:h-5 sm:w-5" />
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="pl-9 sm:pl-10 w-full rounded-md bg-white border border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 py-2.5 sm:py-2 px-3 text-sm sm:text-base appearance-none"
-          >
-            <option value="">Semua Kategori</option>
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CustomSelect
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+          ariaLabel="Filter kategori karya"
+          align="left"
+          className="w-full"
+          options={[
+            { value: "", label: "Semua Kategori" },
+            ...categories.map((category) => ({
+              value: category,
+              label: category,
+            })),
+          ]}
+        />
       </div>
 
       {filteredWorks.length === 0 ? (

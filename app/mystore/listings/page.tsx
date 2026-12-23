@@ -17,6 +17,14 @@ import {
 import type { ProductListItemDataForSeller } from "@/types";
 import { showToast } from "@/app/components/CustomToast";
 import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
+
+const LISTING_STATUS_OPTIONS = [
+  { value: "all", label: "Semua Status" },
+  { value: "published", label: "Dipublish" },
+  { value: "draft", label: "Draft" },
+  { value: "sold", label: "Terjual" },
+] as const;
 
 const SkeletonRow = () => (
   <tr className="animate-pulse">
@@ -232,31 +240,14 @@ export default function MyListingsPage() {
             className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:outline-none focus:border-teal-600 sm:text-sm"
           />
         </div>
-        <div className="relative flex-shrink-0 w-full md:w-48">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <FiFilter className="h-5 w-5 text-gray-400" />
-          </div>
-          <select
+        <div className="flex-shrink-0 w-full md:w-48">
+          <CustomSelect
+            ariaLabel="Filter status produk"
             value={filterStatus}
-            onChange={(e) =>
-              setFilterStatus(e.target.value as typeof filterStatus)
-            }
-            className="block w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:border-teal-600 sm:text-sm appearance-none"
-          >
-            <option value="all">Semua Status</option>
-            <option value="published">Dipublish</option>
-            <option value="draft">Draft</option>
-            <option value="sold">Terjual</option>
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-            <svg
-              className="fill-current h-4 w-4"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 20 20"
-            >
-              <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-            </svg>
-          </div>
+            options={[...LISTING_STATUS_OPTIONS]}
+            onChange={(val) => setFilterStatus(val)}
+            className="w-full"
+          />
         </div>
       </div>
 

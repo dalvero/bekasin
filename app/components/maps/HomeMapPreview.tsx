@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Search, Layers, LocateFixed, Filter, Store, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 import "leaflet/dist/leaflet.css";
 import malangBoundaries from "@/app/maps/json/malang.json";
@@ -344,10 +345,19 @@ const LeafletMapPageComponent = () => {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-700 block mb-2">Kategori:</label>
-                  <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">
-                    <option>Semua</option><option>Elektronik</option><option>Furniture</option><option>Pakaian</option>
-                  </select>
+                  <CustomSelect
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
+                    ariaLabel="Filter kategori peta"
+                    align="left"
+                    className="w-full"
+                    options={[
+                      { value: "Semua", label: "Semua" },
+                      { value: "Elektronik", label: "Elektronik" },
+                      { value: "Furniture", label: "Furniture" },
+                      { value: "Pakaian", label: "Pakaian" },
+                    ]}
+                  />
                 </div>
               </div>
             )}

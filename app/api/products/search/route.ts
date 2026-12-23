@@ -1,22 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
+import { extractFirstImage } from "@/lib/orders";
+import { checkRateLimit } from "@/lib/rateLimit";
+export const dynamic = "force-dynamic";
 
-const prisma = new PrismaClient();
+const PUBLIC_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+};
 
 export async function GET(request: NextRequest) {
+  const limited = checkRateLimit(request, {
+    limit: 60,
+    windowMs: 60_000,
+    prefix: "products-search",
+  });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q");
-    const flexible = searchParams.get("flexible") === "true";
+    const query = (searchParams.get("q")?.trim() || "").slice(0, 100);
     const all = searchParams.get("all") === "true";
 
-    // Kembalikan semua produk untuk filter di client
+    // Kembalikan semua produk aktif untuk filter di client (mis. pencarian di peta)
     if (all) {
       const allProducts = await prisma.product.findMany({
-        where: {
-          isPublished: true,
-          isSold: false,
-        },
+        where: { isPublished: true, isSold: false },
         select: {
           id: true,
           title: true,
@@ -26,10 +34,8 @@ export async function GET(request: NextRequest) {
           category: true,
           subcategory: true,
         },
-        take: 1000,
-        orderBy: {
-          title: "asc",
-        },
+        take: 200,
+        orderBy: { title: "asc" },
       });
 
       const transformedProducts = allProducts.map((product) => ({
@@ -37,21 +43,21 @@ export async function GET(request: NextRequest) {
         name: product.title,
         description: product.description,
         price: product.price,
-        image:
-          Array.isArray(product.images) && product.images.length > 0
-            ? (product.images as string[])[0]
-            : null,
+        image: extractFirstImage(product.images),
         category: product.category,
         subcategory: product.subcategory,
       }));
 
-      return NextResponse.json({
-        products: transformedProducts,
-        message: `Ditemukan ${allProducts.length} produk`,
-      });
+      return NextResponse.json(
+        {
+          products: transformedProducts,
+          message: `Ditemukan ${allProducts.length} produk`,
+        },
+        { headers: PUBLIC_CACHE_HEADERS }
+      );
     }
 
-    if (!query || query.trim().length === 0) {
+    if (!query) {
       return NextResponse.json(
         {
           products: [],
@@ -61,10 +67,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Selalu gunakan pencarian fleksibel (contains), tanpa exact match
     const products = await prisma.product.findMany({
       where: {
-        AND: [{ isPublished: true }, { isSold: false }],
+        isPublished: true,
+        isSold: false,
         OR: [
           { title: { contains: query, mode: "insensitive" } },
           { description: { contains: query, mode: "insensitive" } },
@@ -81,36 +87,30 @@ export async function GET(request: NextRequest) {
         category: true,
         subcategory: true,
       },
-      take: 50, // Tambah batas hasil
-      orderBy: [
-        // Prioritaskan kecocokan judul persis terlebih dahulu
-        {
-          title: "asc",
-        },
-      ],
+      take: 50,
+      orderBy: [{ title: "asc" }],
     });
 
-    // Ubah images dari JSON ke string untuk frontend
     const transformedProducts = products.map((product) => ({
       id: product.id,
-      name: product.title, // Petakan title ke name untuk frontend
+      name: product.title,
       description: product.description,
       price: product.price,
-      image:
-        Array.isArray(product.images) && product.images.length > 0
-          ? (product.images as string[])[0]
-          : null,
+      image: extractFirstImage(product.images),
       category: product.category,
       subcategory: product.subcategory,
     }));
 
-    return NextResponse.json({
-      products: transformedProducts,
-      message:
-        products.length > 0
-          ? `Ditemukan ${products.length} produk`
-          : "Produk tidak ditemukan",
-    });
+    return NextResponse.json(
+      {
+        products: transformedProducts,
+        message:
+          products.length > 0
+            ? `Ditemukan ${products.length} produk`
+            : "Produk tidak ditemukan",
+      },
+      { headers: PUBLIC_CACHE_HEADERS }
+    );
   } catch (error) {
     console.error("Error searching products:", error);
     return NextResponse.json(

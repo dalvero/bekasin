@@ -10,7 +10,6 @@ import {
   FiTrash2,
   FiLoader,
   FiPackage, // Ikon untuk material
-  FiX,
   FiSave, // Ikon untuk simpan
 } from "react-icons/fi";
 import { showToast } from "@/app/components/CustomToast";
@@ -206,6 +205,167 @@ export default function MyStoreMaterialsPage() {
     );
   }
 
+  if (isModalOpen) {
+    return (
+      <div className="w-full space-y-5">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-gray-900">
+              {editingMaterial ? "Edit Material Toko" : "Tambah Material Baru"}
+            </h1>
+            {editingMaterial && (
+              <p
+                className="text-sm text-gray-500 mt-1 truncate max-w-md"
+                title={editingMaterial.name}
+              >
+                Mengedit: {editingMaterial.name}
+              </p>
+            )}
+          </div>
+          {editingMaterial ? (
+            <button
+              type="button"
+              onClick={() => handleDelete(editingMaterial.id)}
+              disabled={isSubmittingModal}
+              className="flex items-center text-sm text-red-600 hover:text-red-700 disabled:opacity-50 p-2 rounded-md hover:bg-red-50 transition-colors"
+            >
+              <FiTrash2 className="mr-1.5 h-4 w-4" /> Hapus
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              className="text-sm text-teal-600 hover:underline"
+            >
+              Kembali ke Daftar Material
+            </button>
+          )}
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="w-full bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-200 space-y-6"
+        >
+          <div>
+            <label
+              htmlFor="name"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Nama Material <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleFormChange}
+              required
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
+              placeholder="Contoh: Bubble Wrap"
+              disabled={isSubmittingModal}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="description"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Deskripsi <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              id="description"
+              name="description"
+              value={formData.description}
+              onChange={(e) => {
+                handleFormChange(e);
+                e.target.style.height = "auto";
+                e.target.style.height = `${e.target.scrollHeight}px`;
+              }}
+              required
+              rows={4}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm resize-none overflow-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              placeholder="Deskripsi singkat material, kondisi, dan kegunaannya"
+              disabled={isSubmittingModal}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label
+                htmlFor="quantity"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
+                Jumlah (Opsional)
+              </label>
+              <input
+                type="text"
+                id="quantity"
+                name="quantity"
+                value={formData.quantity}
+                onChange={handleFormChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
+                placeholder="100"
+                disabled={isSubmittingModal}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="unit"
+                className="block text-sm font-medium text-gray-700 mb-1"
+              >
+                Satuan (Opsional)
+              </label>
+              <input
+                type="text"
+                id="unit"
+                name="unit"
+                value={formData.unit}
+                onChange={handleFormChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
+                placeholder="Roll, Lembar, Kg"
+                disabled={isSubmittingModal}
+              />
+            </div>
+          </div>
+
+          <div className="pt-5 flex justify-end gap-3 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              disabled={isSubmittingModal}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 shadow-sm"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingModal}
+              className="px-4 py-2 text-sm font-medium text-white bg-teal-600 rounded-md hover:bg-teal-700 shadow-sm flex items-center disabled:opacity-70"
+            >
+              {isSubmittingModal ? (
+                <FiLoader className="animate-spin mr-2 w-4 h-4" />
+              ) : (
+                <FiSave className="mr-2 w-4 h-4" />
+              )}
+              {editingMaterial ? "Simpan Perubahan" : "Tambah Material"}
+            </button>
+          </div>
+        </form>
+
+        <ConfirmDeleteDialog
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={confirmDeleteMaterial}
+          title="Hapus Material"
+          itemType="material"
+          itemName={deleteTarget?.name}
+          isDeleting={isDeleting}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br rounded-lg  py-2 px-2 sm:px-2 lg:px-2">
       <div className="max-w-full mx-auto">
@@ -306,128 +466,6 @@ export default function MyStoreMaterialsPage() {
         )}
       </div>
 
-      {/* Form Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/10 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in-50">
-          <div className="bg-white rounded-xl max-w-lg w-full shadow-2xl animate-in zoom-in-90">
-            <div className="flex items-center justify-between p-5 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-800">
-                {editingMaterial
-                  ? "Edit Material Toko"
-                  : "Tambah Material Toko"}
-              </h2>
-              <button
-                onClick={handleCloseModal}
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md"
-                disabled={isSubmittingModal}
-              >
-                <FiX className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-5 space-y-5">
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Nama Material <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleFormChange}
-                  required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
-                  placeholder="Contoh: Bubble Wrap"
-                  disabled={isSubmittingModal}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="description"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Deskripsi <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleFormChange}
-                  required
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm resize-none"
-                  placeholder="Deskripsi singkat material dan kegunaannya"
-                  disabled={isSubmittingModal}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="quantity"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Jumlah (Opsional)
-                  </label>
-                  <input
-                    type="text" // Bisa juga 'number' jika ingin validasi angka lebih ketat
-                    id="quantity"
-                    name="quantity"
-                    value={formData.quantity}
-                    onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
-                    placeholder="100"
-                    disabled={isSubmittingModal}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="unit"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Satuan (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    id="unit"
-                    name="unit"
-                    value={formData.unit}
-                    onChange={handleFormChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 sm:text-sm"
-                    placeholder="Roll, Lembar, Kg"
-                    disabled={isSubmittingModal}
-                  />
-                </div>
-              </div>
-              <div className="pt-5 flex justify-end gap-3 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  disabled={isSubmittingModal}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 shadow-sm"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingModal}
-                  className="px-4 py-2 text-sm font-medium text-white bg-teal-600 rounded-md hover:bg-teal-700 shadow-sm flex items-center disabled:opacity-70"
-                >
-                  {isSubmittingModal ? (
-                    <FiLoader className="animate-spin mr-2 w-4 h-4" />
-                  ) : (
-                    <FiSave className="mr-2 w-4 h-4" />
-                  )}
-                  {editingMaterial ? "Simpan Perubahan" : "Tambah Material"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
       <ConfirmDeleteDialog
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

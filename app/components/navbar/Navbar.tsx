@@ -21,6 +21,7 @@ import {
   faChevronRight,
 } from "@fortawesome/free-solid-svg-icons";
 import LoginPopup from "@/app/components/LoginPopup";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 import { useCartStore } from "@/app/store/cartStore";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 import {
@@ -55,6 +56,11 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotificationDropdownOpen, setIsNotificationDropdownOpen] =
     useState(false);
+  const [notifications, setNotifications] = useState<
+    { id: string; title: string; message: string; href: string; createdAt: string }[]
+  >([]);
+  const [lastSeenNotifAt, setLastSeenNotifAt] = useState<number>(0);
+  const [clearedNotifAt, setClearedNotifAt] = useState<number>(0);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isAppPromoOpen, setIsAppPromoOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] =
@@ -154,10 +160,81 @@ const Navbar = () => {
     setIsMobileMenuOpen(false);
   };
 
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) {
+      setNotifications([]);
+      setLastSeenNotifAt(0);
+      setClearedNotifAt(0);
+      return;
+    }
+
+    const storageKey = `bekasin:notif-seen:${userId}`;
+    const clearedKey = `bekasin:notif-cleared:${userId}`;
+    const stored = Number(localStorage.getItem(storageKey) || 0);
+    const storedCleared = Number(localStorage.getItem(clearedKey) || 0);
+    setLastSeenNotifAt(Number.isFinite(stored) ? stored : 0);
+    setClearedNotifAt(Number.isFinite(storedCleared) ? storedCleared : 0);
+
+    let cancelled = false;
+    const loadNotifications = async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.notifications)) {
+          setNotifications(data.notifications);
+        }
+      } catch {
+        // Abaikan error jaringan sementara
+      }
+    };
+
+    loadNotifications();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadNotifications();
+    }, 30_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [session?.user?.id]);
+
+  const visibleNotifications = notifications.filter(
+    (n) => new Date(n.createdAt).getTime() > clearedNotifAt
+  );
+
+  const unreadNotifCount = visibleNotifications.filter(
+    (n) => new Date(n.createdAt).getTime() > lastSeenNotifAt
+  ).length;
+
+  const markNotificationsRead = () => {
+    const now = Date.now();
+    setLastSeenNotifAt(now);
+    if (session?.user?.id) {
+      localStorage.setItem(`bekasin:notif-seen:${session.user.id}`, String(now));
+    }
+  };
+
+  const clearNotifications = () => {
+    const now = Date.now();
+    setClearedNotifAt(now);
+    setLastSeenNotifAt(now);
+    if (session?.user?.id) {
+      localStorage.setItem(
+        `bekasin:notif-cleared:${session.user.id}`,
+        String(now)
+      );
+      localStorage.setItem(`bekasin:notif-seen:${session.user.id}`, String(now));
+    }
+  };
+
   const handleCartClick = () => {
     if (!session) {
       openLoginPopup();
     } else {
+      startNavigationProgress();
       router.push("/cart");
     }
   };
@@ -166,6 +243,7 @@ const Navbar = () => {
     if (!session) {
       openLoginPopup();
     } else {
+      startNavigationProgress();
       router.push("/");
     }
   };
@@ -243,13 +321,22 @@ const Navbar = () => {
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      setIsNotificationDropdownOpen((prev) => !prev)
-                    }
+                    onClick={() => {
+                      const next = !isNotificationDropdownOpen;
+                      setIsNotificationDropdownOpen(next);
+                      if (next && unreadNotifCount > 0) {
+                        markNotificationsRead();
+                      }
+                    }}
                     className="relative cursor-pointer text-gray-600 hover:text-teal-600 p-2"
                     aria-label="Notifikasi"
                   >
                     <FontAwesomeIcon icon={faBell} className="w-5 h-5" />
+                    {unreadNotifCount > 0 && (
+                      <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                        {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
+                      </span>
+                    )}
                   </button>
 
                   <AnimatePresence>
@@ -261,15 +348,61 @@ const Navbar = () => {
                         transition={{ duration: 0.2 }}
                         className="absolute right-0 top-full pt-2 w-80 z-50"
                       >
-                        <div className="bg-white rounded-lg shadow-xl p-4">
-                          <h3 className="text-lg font-semibold text-gray-800 mb-3">
-                            Notifikasi
-                          </h3>
-                          <p className="text-sm text-gray-500 text-center py-6">
-                            {session
-                              ? "Belum ada notifikasi."
-                              : "Masuk untuk melihat notifikasi Anda."}
-                          </p>
+                        <div className="bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden">
+                          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                            <h3 className="text-sm font-semibold text-gray-800">
+                              Notifikasi
+                            </h3>
+                            {visibleNotifications.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={clearNotifications}
+                                className="text-[11px] font-medium text-gray-500 hover:text-red-500 transition-colors"
+                              >
+                                Bersihkan
+                              </button>
+                            )}
+                          </div>
+                          {!session ? (
+                            <p className="text-xs text-gray-500 text-center py-6 px-4">
+                              Masuk untuk melihat notifikasi Anda.
+                            </p>
+                          ) : visibleNotifications.length === 0 ? (
+                            <p className="text-xs text-gray-500 text-center py-6 px-4">
+                              Belum ada notifikasi.
+                            </p>
+                          ) : (
+                            <ul className="max-h-80 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden divide-y divide-gray-100">
+                              {visibleNotifications.map((notif) => (
+                                <li key={notif.id}>
+                                  <Link
+                                    href={notif.href}
+                                    onClick={() =>
+                                      setIsNotificationDropdownOpen(false)
+                                    }
+                                    className="block px-4 py-2.5 hover:bg-teal-50/50 transition-colors"
+                                  >
+                                    <p className="text-xs font-semibold text-gray-800">
+                                      {notif.title}
+                                    </p>
+                                    <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
+                                      {notif.message}
+                                    </p>
+                                    <p className="text-[10px] text-gray-400 mt-1">
+                                      {new Date(
+                                        notif.createdAt
+                                      ).toLocaleDateString("id-ID", {
+                                        day: "numeric",
+                                        month: "short",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}
+                                    </p>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
                       </motion.div>
                     )}

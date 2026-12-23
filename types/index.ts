@@ -167,6 +167,7 @@ export interface ProductReviewData {
   id: string;
   rating: number;
   comment: string | null;
+  response?: string | null;
   createdAt: string; // atau Date
   user: ReviewUserData;
 }

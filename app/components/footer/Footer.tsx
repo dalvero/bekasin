@@ -2,15 +2,15 @@
 
 import { useState, FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error">("success");
   const { data: session } = useSession();
-  const router = useRouter();
   const pathname = usePathname();
 
   const isHiddenRoute =
@@ -32,32 +32,27 @@ const Footer = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
 
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
+        setMessageType("success");
         setMessage(
-          "Terima kasih telah berlangganan! Mengalihkan ke artikel terbaru..."
+          data.message ||
+            "Berhasil berlangganan! Kami akan mengirimkan artikel & promo terbaru."
         );
-        setTimeout(() => {
-          router.push("/article");
-        }, 2000);
+        setEmail("");
       } else {
-        throw new Error("Subscription failed");
+        setMessageType("error");
+        setMessage(data.error || "Gagal berlangganan. Coba lagi sebentar.");
       }
     } catch {
-      console.log("Newsletter API not ready, using fallback");
-
-      setMessage(
-        `Terima kasih ${email.split("@")[0]}! Lihat artikel terbaru kami sementara kami menyiapkan newsletter.`
-      );
-      setTimeout(() => {
-        router.push("/article");
-      }, 2500);
+      setMessageType("error");
+      setMessage("Terjadi kesalahan jaringan. Coba lagi sebentar.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setEmail("");
-    setIsSubmitting(false);
   };
 
   const linkClass =
@@ -97,7 +92,11 @@ const Footer = () => {
             </button>
           </form>
           {message && (
-            <p className="mt-2.5 text-[#4CAF50] text-center text-sm">
+            <p
+              className={`mt-2.5 text-center text-sm ${
+                messageType === "error" ? "text-red-600" : "text-teal-700"
+              }`}
+            >
               {message}
             </p>
           )}

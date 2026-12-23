@@ -1,99 +1,74 @@
-"use client";
-
-import { NextPage } from "next";
-import Head from "next/head";
-import { FiStar, FiZap, FiTruck, FiAward, FiLoader } from "react-icons/fi";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { FiStar, FiZap, FiTruck, FiAward, FiArrowLeft } from "react-icons/fi";
 
-const MembershipPage: NextPage = () => {
+export const metadata: Metadata = {
+  title: "Bekasin Premium - Segera Hadir",
+  description:
+    "Program keanggotaan eksklusif untuk pengalaman jual beli barang bekas yang lebih maksimal di Bekasin.",
+};
+
+const BENEFITS = [
+  {
+    icon: FiZap,
+    text: "Akses lebih awal ke produk-produk pilihan",
+  },
+  {
+    icon: FiTruck,
+    text: "Voucher gratis ongkir setiap bulan",
+  },
+  {
+    icon: FiAward,
+    text: "Badge premium di profil toko dan pembeli",
+  },
+];
+
+export default function MembershipPage() {
   return (
-    <>
-      <Head>
-        <title>Keanggotaan Premium - Bekasin</title>
-        <meta
-          name="description"
-          content="Tingkatkan pengalaman jual beli Anda dengan menjadi anggota premium Bekasin."
-        />
-      </Head>
+    <div className="w-full min-h-[75vh] bg-gray-50 pt-10 pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-3xl mx-auto text-center">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 mb-5">
+          <FiStar className="h-7 w-7" />
+        </div>
 
-      <div className="bg-gradient-to-b w-full from-gray-900 via-gray-800 to-gray-900 text-white min-h-screen mt-20 pt-10 pb-12">
-        <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <FiStar className="mx-auto h-16 w-16 text-yellow-400 mb-4 animate-pulse" />
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+          Bekasin Premium
+        </h1>
+        <p className="text-sm sm:text-base text-gray-600 max-w-xl mx-auto mb-8">
+          Program keanggotaan eksklusif sedang kami persiapkan untuk pengalaman
+          jual beli yang lebih hemat dan maksimal.
+        </p>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-yellow-300 to-yellow-500 mb-4">
-            Bekasin Premium
-          </h1>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+            Segera Hadir
+          </span>
 
-          <p className="max-w-2xl mx-auto text-lg text-gray-300 mb-12">
-            Fitur eksklusif untuk pengalaman jual beli yang lebih maksimal.
-          </p>
-
-          <div className="max-w-4xl mx-auto p-8 bg-gray-800/50 backdrop-blur-sm rounded-2xl shadow-2xl border border-yellow-500/30">
-            <FiLoader className="mx-auto h-12 w-12 text-yellow-400 mb-5 animate-spin" />
-
-            <h2 className="text-2xl font-bold text-yellow-400 mb-3">
-              Segera Hadir!
-            </h2>
-
-            <p className="text-gray-300 max-w-2xl mx-auto mb-8">
-              Kami sedang mempersiapkan program keanggotaan eksklusif untuk
-              Anda! Nantikan berbagai keuntungan menarik yang akan segera kami
-              luncurkan.
-            </p>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10 text-left">
-              <div className="flex items-start p-4 bg-gray-700/30 rounded-lg">
-                <FiZap className="h-5 w-5 text-yellow-500 mr-3 mt-0.5 flex-shrink-0" />
-                <span className="text-gray-200 text-sm">
-                  Akses lebih awal ke produk-produk pilihan
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+            {BENEFITS.map(({ icon: Icon, text }) => (
+              <div
+                key={text}
+                className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl border border-gray-100"
+              >
+                <Icon className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+                <span className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                  {text}
                 </span>
               </div>
-              <div className="flex items-start p-4 bg-gray-700/30 rounded-lg">
-                <FiTruck className="h-5 w-5 text-yellow-500 mr-3 mt-0.5 flex-shrink-0" />
-                <span className="text-gray-200 text-sm">
-                  Voucher gratis ongkir setiap bulan
-                </span>
-              </div>
-              <div className="flex items-start p-4 bg-gray-700/30 rounded-lg">
-                <FiAward className="h-5 w-5 text-yellow-500 mr-3 mt-0.5 flex-shrink-0" />
-                <span className="text-gray-200 text-sm">
-                  Badge premium di profil Anda
-                </span>
-              </div>
-            </div>
-
-            <div className="max-w-md mx-auto">
-              <p className="text-sm text-gray-400 mb-4">
-                Jadilah yang pertama tahu saat fitur ini diluncurkan!
-              </p>
-              <form className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="email"
-                  placeholder="Masukkan email Anda"
-                  className="flex-1 px-4 py-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-6 py-3 bg-yellow-500 text-gray-900 font-semibold rounded-lg hover:bg-yellow-400 transition-colors shadow-lg whitespace-nowrap"
-                >
-                  Beritahu Saya
-                </button>
-              </form>
-            </div>
+            ))}
           </div>
 
-          <div className="mt-12">
+          <div className="pt-2">
             <Link
               href="/"
-              className="text-sm font-medium text-gray-300 hover:text-white hover:underline transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors"
             >
-              ← Kembali ke Beranda
+              <FiArrowLeft className="h-4 w-4" />
+              Kembali ke Beranda
             </Link>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
-};
-
-export default MembershipPage;
+}

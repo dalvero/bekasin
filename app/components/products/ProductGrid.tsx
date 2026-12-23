@@ -7,6 +7,7 @@ import Image from "next/image";
 import { FiHeart, FiShare2, FiMapPin } from "react-icons/fi";
 import { useSession } from "next-auth/react";
 import { showToast } from "@/app/components/CustomToast";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 import { Pagination } from "@/app/components/ui/Pagination";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 import type {
@@ -257,6 +258,7 @@ const ProductGrid = () => {
     e.stopPropagation();
     if (!session?.user) {
       showToast("Silakan login terlebih dahulu untuk menggunakan wishlist", "error", 3000);
+      startNavigationProgress();
       router.push("/login");
       return;
     }

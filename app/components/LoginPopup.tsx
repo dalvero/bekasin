@@ -91,7 +91,10 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose }) => {
       } else if (result?.ok) {
         toast.success("Berhasil masuk!");
         onClose();
-        if (window.location.pathname === "/login") {
+        if (
+          window.location.pathname === "/login" ||
+          window.location.pathname === "/register"
+        ) {
           const params = new URLSearchParams(window.location.search);
           const callbackUrl = params.get("callbackUrl") || "/";
           const isSafePath =

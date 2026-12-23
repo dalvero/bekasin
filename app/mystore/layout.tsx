@@ -24,6 +24,7 @@ import {
   FiPlusCircle,
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
+import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 
 interface StoreProfile {
   storeName: string;
@@ -95,11 +96,22 @@ export default function MyStoreLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const fetchStoreProfile = async () => {
       if (status !== "authenticated" || !session?.user?.id) return;
+      const cache = useProfileCacheStore.getState();
+      const cached = cache.getEntry<StoreProfile>(
+        session.user.id,
+        "mystore:profile"
+      );
+      if (cached) {
+        setStoreProfile(cached);
+        setIsLoadingProfile(false);
+        return;
+      }
       try {
         const res = await fetch("/api/mystore/store-profile");
         if (res.ok) {
           const data = await res.json();
           setStoreProfile(data);
+          cache.setEntry(session.user.id, "mystore:profile", data);
         }
       } catch (error) {
         console.error("Error fetching store profile:", error);

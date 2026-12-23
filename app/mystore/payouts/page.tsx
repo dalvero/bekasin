@@ -14,6 +14,7 @@ import {
   FiArrowRight,
   FiMenu,
 } from "react-icons/fi";
+import { showToast } from "@/app/components/CustomToast";
 
 interface PayoutSummary {
   availableBalance: number;
@@ -123,7 +124,13 @@ export default function PayoutsPage() {
             <span className="hidden sm:inline">Pengaturan Pencairan</span>
             <span className="sm:hidden">Pengaturan</span>
           </Link>
-          <button className="inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+          <button
+            type="button"
+            onClick={() =>
+              showToast("Fitur unduh laporan segera hadir.")
+            }
+            className="inline-flex items-center justify-center px-3 sm:px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+          >
             <FiDownload className="mr-2 h-4 w-4" />
             <span className="hidden sm:inline">Unduh Laporan</span>
             <span className="sm:hidden">Laporan</span>
@@ -147,7 +154,15 @@ export default function PayoutsPage() {
               </h3>
             </div>
           </div>
-          <button className="mt-4 w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+          <button
+            type="button"
+            onClick={() =>
+              showToast(
+                "Fitur pencairan otomatis segera hadir. Saldo dihitung dari pesanan selesai."
+              )
+            }
+            className="mt-4 w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-teal-600 hover:bg-teal-700"
+          >
             Cairkan Dana
           </button>
         </div>

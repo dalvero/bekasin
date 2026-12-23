@@ -1,5 +1,7 @@
 // app/api/products/[slug]/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import type {
   Condition,
@@ -114,6 +116,7 @@ export async function GET(
             id: true,
             rating: true,
             comment: true,
+            response: true,
             createdAt: true,
             User: {
               select: {
@@ -209,6 +212,17 @@ export async function GET(
       }, [] as FrontendVariantGroup[]);
     }
 
+    const session = await getServerSession(authOptions);
+    const shouldIncrementView = session?.user?.id !== productFromDb.seller.id;
+    if (shouldIncrementView) {
+      prisma.product
+        .update({
+          where: { id: productFromDb.id },
+          data: { views: { increment: 1 } },
+        })
+        .catch((err) => console.error("Failed to increment product views:", err));
+    }
+
     const responseData: ProductDetailResponse = {
       id: productFromDb.id,
       title: productFromDb.title,
@@ -238,7 +252,7 @@ export async function GET(
         ? productFromDb.publishedAt.toISOString()
         : null,
       soldAt: productFromDb.soldAt ? productFromDb.soldAt.toISOString() : null,
-      views: productFromDb.views,
+      views: productFromDb.views + (shouldIncrementView ? 1 : 0),
       variants: transformedVariants,
       store: {
         id: productFromDb.seller.id,
@@ -256,6 +270,7 @@ export async function GET(
         id: review.id,
         rating: review.rating,
         comment: review.comment,
+        response: review.response,
         createdAt: review.createdAt.toISOString(),
         user: { name: review.User.name, image: review.User.image },
       })),

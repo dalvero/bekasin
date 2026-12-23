@@ -87,6 +87,120 @@ export async function GET() {
   }
 }
 
+export async function POST(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
+      return NextResponse.json(
+        { error: "Anda harus login terlebih dahulu" },
+        { status: 401 }
+      );
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true, email: true },
+    });
+    if (!user) {
+      return NextResponse.json(
+        { error: "User tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const body = await request.json();
+    const productId =
+      typeof body?.productId === "string" ? body.productId.trim() : "";
+    const rating = Number(body?.rating);
+    const comment =
+      typeof body?.comment === "string" ? body.comment.trim() : "";
+
+    if (!productId) {
+      return NextResponse.json(
+        { error: "Produk tidak valid." },
+        { status: 400 }
+      );
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return NextResponse.json(
+        { error: "Rating harus berupa angka 1 sampai 5." },
+        { status: 400 }
+      );
+    }
+    if (comment.length < 3 || comment.length > 1000) {
+      return NextResponse.json(
+        { error: "Ulasan harus 3 sampai 1000 karakter." },
+        { status: 400 }
+      );
+    }
+
+    const hasCompletedOrder = await prisma.order.findFirst({
+      where: {
+        userEmail: session.user.email,
+        status: { equals: "COMPLETED", mode: "insensitive" },
+        items: { some: { productId } },
+      },
+      select: { id: true },
+    });
+    if (!hasCompletedOrder) {
+      return NextResponse.json(
+        { error: "Anda hanya dapat mengulas produk dari pesanan yang selesai." },
+        { status: 403 }
+      );
+    }
+
+    const existing = await prisma.review.findFirst({
+      where: { productId, customerId: user.id },
+      select: { id: true },
+    });
+    if (existing) {
+      return NextResponse.json(
+        { error: "Anda sudah pernah mengulas produk ini." },
+        { status: 409 }
+      );
+    }
+
+    const review = await prisma.review.create({
+      data: {
+        productId,
+        customerId: user.id,
+        rating,
+        comment,
+      },
+      include: {
+        product: {
+          select: { id: true, title: true, images: true },
+        },
+      },
+    });
+
+    return NextResponse.json(
+      {
+        review: {
+          id: review.id,
+          productId: review.productId,
+          productName: review.product.title,
+          productImage: getFirstImage(review.product.images),
+          rating: review.rating,
+          comment: review.comment,
+          dateReviewed: review.createdAt.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Error creating review:", error);
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat menyimpan ulasan" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PATCH(request: Request) {
   try {
     const session = await getServerSession(authOptions);

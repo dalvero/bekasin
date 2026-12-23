@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import type { ProductData } from "@/types";
 import type { DeliveryEstimate } from "@/lib/orders";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 
 interface ProductPurchaseCardProps {
   product: Pick<
@@ -120,6 +121,7 @@ const ProductPurchaseCard = ({
 
     if (!session?.user) {
       toast.error("Silakan login terlebih dahulu");
+      startNavigationProgress();
       router.push(`/login?callbackUrl=/products/${product.slug}`);
       return;
     }
@@ -140,6 +142,7 @@ const ProductPurchaseCard = ({
     };
 
     localStorage.setItem("checkoutItems", JSON.stringify([checkoutItem]));
+    startNavigationProgress();
     router.push("/checkout");
     toast.success("Mengarahkan ke halaman checkout...");
   };
@@ -197,6 +200,7 @@ const ProductPurchaseCard = ({
 
     if (!session?.user) {
       toast.error("Silakan login untuk menambahkan ke wishlist");
+      startNavigationProgress();
       router.push(`/login?callbackUrl=/products/${product.slug}`);
       return;
     }

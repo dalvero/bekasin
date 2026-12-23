@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiHeart, FiShare2, FiMapPin } from "react-icons/fi";
 import { showToast } from "@/app/components/CustomToast";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 import { ProductItem } from "../page";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -71,6 +72,7 @@ export default function StoreDisplayProductCard({
         "Silakan login terlebih dahulu untuk menggunakan wishlist",
         "error"
       );
+      startNavigationProgress();
       router.push("/login");
       return;
     }

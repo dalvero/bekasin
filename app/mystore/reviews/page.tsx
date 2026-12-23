@@ -13,6 +13,7 @@ import {
 import { CustomSelect } from "@/app/components/ui/CustomSelect";
 
 import type { SellerReview as Review } from "@/types/product";
+import { showToast } from "@/app/components/CustomToast";
 
 interface ReviewsStats {
   totalReviews: number;
@@ -28,6 +29,9 @@ export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [stats, setStats] = useState<ReviewsStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [filter, setFilter] = useState<{
     rating: number | null;
     hasResponse: boolean | null;
@@ -47,7 +51,7 @@ export default function ReviewsPage() {
         if (filter.rating)
           queryParams.append("rating", filter.rating.toString());
         if (filter.hasResponse !== null)
-          queryParams.append("hasResponse", filter.hasResponse.toString());
+          queryParams.append("responded", filter.hasResponse.toString());
         if (filter.search) queryParams.append("search", filter.search);
 
         const [reviewsRes, statsRes] = await Promise.all([
@@ -64,8 +68,17 @@ export default function ReviewsPage() {
           statsRes.json(),
         ]);
 
-        setReviews(reviewsData.reviews);
-        setStats(statsData);
+        setReviews(reviewsData.data?.reviews || reviewsData.reviews || []);
+        if (statsData.data?.overview) {
+          setStats({
+            totalReviews: statsData.data.overview.totalReviews || 0,
+            averageRating: statsData.data.overview.averageRating || 0,
+            responseRate: statsData.data.overview.responseRate || 0,
+            ratingDistribution: statsData.data.ratingDistribution || {},
+          });
+        } else {
+          setStats(statsData);
+        }
       } catch (err) {
         console.error("Error fetching reviews:", err);
       } finally {
@@ -76,7 +89,13 @@ export default function ReviewsPage() {
     fetchReviews();
   }, [status, filter]);
 
-  const handleResponseSubmit = async (reviewId: string, response: string) => {
+  const handleResponseSubmit = async (reviewId: string) => {
+    const response = replyText.trim();
+    if (!response) {
+      showToast("Balasan tidak boleh kosong.", "error");
+      return;
+    }
+    setIsSubmittingReply(true);
     try {
       const res = await fetch(`/api/mystore/reviews/${reviewId}/respond`, {
         method: "POST",
@@ -94,8 +113,14 @@ export default function ReviewsPage() {
           review.id === reviewId ? { ...review, response } : review
         )
       );
+      setReplyingId(null);
+      setReplyText("");
+      showToast("Balasan berhasil dikirim!", "success");
     } catch (err) {
       console.error("Error submitting response:", err);
+      showToast("Gagal mengirim balasan.", "error");
+    } finally {
+      setIsSubmittingReply(false);
     }
   };
 
@@ -239,7 +264,7 @@ export default function ReviewsPage() {
                 Tingkat Respon
               </p>
               <h3 className="text-lg font-semibold text-gray-900">
-                {Math.round(stats.responseRate * 100)}%
+                {Math.round(stats.responseRate)}%
               </h3>
             </div>
           </div>
@@ -355,22 +380,59 @@ export default function ReviewsPage() {
 
                 {/* Bagian Respon */}
                 {review.response ? (
-                  <div className="pl-3 border-l-4 border-gray-200 bg-gray-50 p-3 rounded-r-lg">
-                    <p className="text-sm font-medium text-gray-900 mb-1">
+                  <div className="pl-3 border-l-4 border-teal-500 bg-teal-50/50 p-3 rounded-r-lg">
+                    <p className="text-xs font-semibold text-teal-800 mb-1">
                       Respon Penjual:
                     </p>
-                    <p className="text-sm text-gray-600 leading-relaxed">
+                    <p className="text-sm text-gray-700 leading-relaxed">
                       {review.response}
                     </p>
+                  </div>
+                ) : replyingId === review.id ? (
+                  <div className="pt-2 space-y-2 border-t border-gray-100">
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      autoFocus
+                      value={replyText}
+                      onChange={(e) => {
+                        setReplyText(e.target.value);
+                        e.target.style.height = "auto";
+                        e.target.style.height = `${e.target.scrollHeight}px`;
+                      }}
+                      placeholder="Tulis balasan untuk ulasan ini..."
+                      className="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600 resize-none overflow-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyingId(null);
+                          setReplyText("");
+                        }}
+                        className="px-3.5 py-1.5 text-xs font-medium border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSubmittingReply || !replyText.trim()}
+                        onClick={() => handleResponseSubmit(review.id)}
+                        className="px-3.5 py-1.5 text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-lg disabled:opacity-60"
+                      >
+                        {isSubmittingReply ? "Mengirim..." : "Kirim Balasan"}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="pt-2">
                     <button
+                      type="button"
                       onClick={() => {
-                        const response = prompt("Masukkan respon Anda:");
-                        if (response) handleResponseSubmit(review.id, response);
+                        setReplyingId(review.id);
+                        setReplyText("");
                       }}
-                      className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none"
+                      className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:border-teal-600 hover:text-teal-700 transition-colors"
                     >
                       <FiMessageSquare className="mr-2 h-4 w-4" />
                       Balas Ulasan

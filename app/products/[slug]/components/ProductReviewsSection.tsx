@@ -52,6 +52,17 @@ const ReviewItem = ({ review }: { review: ProductReviewData }) => (
         {review.comment}
       </p>
     )}
+
+    {review.response && (
+      <div className="mt-2.5 pl-3 border-l-2 border-teal-500 bg-teal-50/40 py-2 pr-3 rounded-r-lg">
+        <p className="text-xs font-semibold text-teal-800 mb-0.5">
+          Respon Penjual
+        </p>
+        <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-line">
+          {review.response}
+        </p>
+      </div>
+    )}
   </div>
 );
 

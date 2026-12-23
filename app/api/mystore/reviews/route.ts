@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { extractFirstImage } from "@/lib/orders";
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
@@ -76,9 +77,7 @@ export async function GET(request: NextRequest) {
       id: review.id,
       productId: review.productId,
       productName: review.product.title,
-      productImage: Array.isArray(review.product.images)
-        ? review.product.images[0]
-        : JSON.parse(review.product.images as string)[0],
+      productImage: extractFirstImage(review.product.images),
       customerId: review.customerId,
       customerName: review.User.name,
       customerImage: review.User.image,

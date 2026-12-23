@@ -1,4 +1,3 @@
-// app/api/auth/register/route.ts - FIXED VERSION
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
@@ -29,46 +28,17 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = validation.data;
 
-    // Cek apakah user sudah ada
+    // Cek apakah user sudah ada (tolak semua email terdaftar untuk cegah OAuth account takeover)
     const existingUser = await prisma.user.findUnique({
       where: { email },
-      include: {
-        accounts: {
-          select: { provider: true },
-        },
-      },
+      select: { id: true },
     });
 
     if (existingUser) {
-      // Jika user sudah ada tapi hanya dengan OAuth dan belum punya password
-      const hasOAuthOnly =
-        existingUser.accounts.length > 0 && !existingUser.password;
-
-      if (hasOAuthOnly) {
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        await prisma.user.update({
-          where: { id: existingUser.id },
-          data: {
-            password: hashedPassword,
-            emailVerified: new Date(), // Pastikan email terverifikasi
-          },
-        });
-
-        console.log("User updated with credentials:", existingUser.id);
-        return NextResponse.json(
-          {
-            message:
-              "Password berhasil ditambahkan ke akun yang sudah ada. Silakan login dengan email dan password.",
-          },
-          { status: 200 }
-        );
-      } else {
-        return NextResponse.json(
-          { error: "Email sudah terdaftar. Silakan login." },
-          { status: 409 }
-        );
-      }
+      return NextResponse.json(
+        { error: "Email sudah terdaftar. Silakan login." },
+        { status: 409 }
+      );
     }
 
     // Buat user baru

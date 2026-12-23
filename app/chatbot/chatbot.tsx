@@ -1,13 +1,17 @@
 // app/chatbot/Chatbot.tsx
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import ChatFab from "@/app/chatbot/components/chatfab";
 import ChatPopup from "@/app/chatbot/components/chatpopup";
+import LoginPopup from "@/app/components/LoginPopup";
 import { MessageData } from "@/app/chatbot/components/message";
 
 const Chatbot: React.FC = () => {
+  const { data: session, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [messages, setMessages] = useState<MessageData[]>([
     {
       id: "initial-1",
@@ -17,8 +21,19 @@ const Chatbot: React.FC = () => {
   ]);
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    if (status === "unauthenticated" && isOpen) {
+      setIsOpen(false);
+    }
+  }, [status, isOpen]);
+
   const toggleChat = () => {
-    setIsOpen(!isOpen);
+    if (!session?.user) {
+      setIsOpen(false);
+      setIsLoginOpen(true);
+      return;
+    }
+    setIsOpen((prev) => !prev);
   };
 
   // Parsing respons streaming AI SDK dengan buffer + callback live update
@@ -173,12 +188,13 @@ const Chatbot: React.FC = () => {
       <ChatFab onClick={toggleChat} isOpen={isOpen} />
       <ChatPopup
         isOpen={isOpen}
-        onClose={toggleChat}
+        onClose={() => setIsOpen(false)}
         messages={messages}
         onSendMessage={handleSendMessage}
         isLoading={isLoading}
-        botName="Eco Helper AI" // Perbarui nama bot
+        botName="Eco Helper AI"
       />
+      <LoginPopup isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </>
   );
 };

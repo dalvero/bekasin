@@ -314,7 +314,7 @@ export default function AddressesPage() {
                   )}
                   <button
                     onClick={() =>
-                      router.push(`/profile/addresses/${address.id}/edit`)
+                      router.push(`/profile/address/${address.id}/edit`)
                     }
                     className="text-xs flex items-center text-teal-600 hover:text-teal-800 transition duration-150 p-1.5 rounded-md hover:bg-teal-50 whitespace-nowrap"
                     title="Edit Alamat"

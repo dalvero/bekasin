@@ -16,6 +16,7 @@ import SearchBar from "@/app/components/searchbar/SearchBar";
 import ProductCard from "@/app/components/products/ProductCard";
 import { CustomSelect } from "@/app/components/ui/CustomSelect";
 import { showToast } from "@/app/components/CustomToast";
+import { startNavigationProgress } from "@/app/components/NavigationProgress";
 
 const SORT_OPTIONS = [
   { value: "newest", label: "Terbaru" },
@@ -419,6 +420,7 @@ function SearchResults() {
     const params = new URLSearchParams(searchParams?.toString() || "");
     if (categoryId) params.set("category", categoryId);
     else params.delete("category");
+    startNavigationProgress();
     router.push(`/search?${params.toString()}`);
   };
 
@@ -597,6 +599,7 @@ function SearchResults() {
                   type="button"
                   onClick={() => {
                     resetFilters();
+                    startNavigationProgress();
                     router.push("/search");
                   }}
                   className="inline-flex items-center px-4 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors"

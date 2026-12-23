@@ -1,10 +1,8 @@
-// app/chatbot/components/ChatPopup.tsx
 "use client";
 
 import React, { useState, useRef, useEffect, FormEvent } from "react";
 import { useSession } from "next-auth/react";
 import Message, { MessageData } from "./message";
-import LoginCard from "./login-card";
 import ChatModeSelector from "./chat-mode-selector";
 import CsChat from "./cs-chat";
 import "../chatbot.css";
@@ -45,11 +43,11 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   botName = "Eco Helper",
   botAvatarUrl,
 }) => {
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
   const [inputValue, setInputValue] = useState("");
-  const [currentView, setCurrentView] = useState<
-    "login" | "selector" | "chatbot" | "cs"
-  >("selector");
+  const [currentView, setCurrentView] = useState<"selector" | "chatbot" | "cs">(
+    "selector"
+  );
   const [mounted, setMounted] = useState(false);
 
   const user: UserData | null = session?.user
@@ -67,15 +65,6 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     setMounted(true);
     localStorage.removeItem("chatbot_user");
   }, []);
-
-  // Sinkronkan view dengan status sesi NextAuth
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      setCurrentView("login");
-    } else if (status === "authenticated" && currentView === "login") {
-      setCurrentView("selector");
-    }
-  }, [status, currentView]);
 
   // Efek scroll ke bawah
   useEffect(() => {
@@ -101,10 +90,6 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleLogin = () => {
-    setCurrentView("selector");
-  };
-
   const handleModeSelect = (mode: "chatbot" | "cs") => {
     setCurrentView(mode);
   };
@@ -124,9 +109,7 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   };
 
   const renderContent = () => {
-    if (!user || currentView === "login") {
-      return <LoginCard onLogin={handleLogin} onClose={onClose} />;
-    }
+    if (!user) return null;
 
     if (currentView === "selector") {
       return (

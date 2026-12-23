@@ -147,7 +147,7 @@ export default function MitraProfilePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
+    <div className="w-full space-y-5">
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="p-4 sm:p-6 bg-gradient-to-r from-teal-600 to-teal-800">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
@@ -195,7 +195,7 @@ export default function MitraProfilePage() {
                         businessName: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     required
                   />
                 </div>
@@ -213,7 +213,7 @@ export default function MitraProfilePage() {
                         email: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     required
                   />
                 </div>
@@ -231,7 +231,7 @@ export default function MitraProfilePage() {
                         phoneNumber: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     required
                   />
                 </div>
@@ -249,7 +249,7 @@ export default function MitraProfilePage() {
                         website: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     placeholder="https://"
                   />
                 </div>
@@ -267,7 +267,7 @@ export default function MitraProfilePage() {
                         instagram: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     placeholder="@username"
                   />
                 </div>
@@ -285,7 +285,7 @@ export default function MitraProfilePage() {
                         facebook: e.target.value,
                       }))
                     }
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                     placeholder="facebook.com/page"
                   />
                 </div>
@@ -304,7 +304,7 @@ export default function MitraProfilePage() {
                     }))
                   }
                   rows={3}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                  className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                   required
                 />
               </div>
@@ -322,7 +322,7 @@ export default function MitraProfilePage() {
                     }))
                   }
                   rows={4}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-base"
+                  className="mt-1 block w-full px-3 py-2 rounded-md border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 text-sm"
                   required
                 />
               </div>

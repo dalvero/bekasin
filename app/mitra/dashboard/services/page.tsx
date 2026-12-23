@@ -111,32 +111,33 @@ export default function ServicesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br rounded-lg from-slate-50 to-gray-100">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+    <div className="w-full space-y-5">
+      <div>
         <div className="mb-6 sm:mb-8">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="p-2.5 sm:p-3 bg-gradient-to-br from-teal-100 to-blue-100 rounded-xl flex-shrink-0">
-                <FiSettings className="w-5 h-5 sm:w-6 sm:h-6 text-teal-600" />
+              <div className="p-2.5 bg-teal-50 rounded-xl flex-shrink-0">
+                <FiSettings className="w-5 h-5 text-teal-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 leading-tight">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900">
                   Jasa yang Ditawarkan
                 </h1>
-                <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                   Kelola layanan dan jasa yang Anda tawarkan kepada klien
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setEditingService(null);
                 setFormData({ name: "", description: "", price: "" });
                 setIsModalOpen(true);
               }}
-              className="flex items-center justify-center gap-2 px-4 py-3 sm:px-6 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-xl hover:from-teal-700 hover:to-teal-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-medium text-sm sm:text-base w-full sm:w-auto"
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors shadow-sm font-medium text-sm w-full sm:w-auto"
             >
-              <FiPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+              <FiPlus className="w-4 h-4" />
               Tambah Jasa
             </button>
           </div>

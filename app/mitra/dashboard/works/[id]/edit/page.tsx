@@ -163,16 +163,21 @@ export default function EditWorkPage({ params }: Props) {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-      <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 sm:mb-8">
-        Edit Karya
-      </h1>
+    <div className="w-full space-y-5">
+      <div className="flex justify-between items-center">
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900">
+          Edit Karya
+        </h1>
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full bg-white p-6 sm:p-8 rounded-lg shadow-sm border border-gray-200 space-y-6"
+      >
         <div>
           <label
             htmlFor="title"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-gray-700 mb-1"
           >
             Judul
           </label>
@@ -184,14 +189,14 @@ export default function EditWorkPage({ params }: Props) {
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, title: e.target.value }))
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-sm"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor="description"
-            className="block text-sm font-medium text-gray-700 mb-2"
+            className="block text-sm font-medium text-gray-700 mb-1"
           >
             Deskripsi
           </label>
@@ -200,10 +205,12 @@ export default function EditWorkPage({ params }: Props) {
             required
             rows={4}
             value={formData.description}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, description: e.target.value }))
-            }
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-sm resize-none"
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, description: e.target.value }));
+              e.target.style.height = "auto";
+              e.target.style.height = `${e.target.scrollHeight}px`;
+            }}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:border-teal-600 text-sm resize-none overflow-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           />
         </div>
 

@@ -116,42 +116,40 @@ export default function MaterialsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br rounded-lg from-slate-50 to-gray-100">
-      <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+    <div className="w-full space-y-5">
+      <div>
         <div className="mb-6 sm:mb-8">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="p-2 sm:p-3 bg-teal-100 rounded-xl">
-                <FiPackage className="w-5 h-5 sm:w-6 sm:h-6 text-teal-600" />
+              <div className="p-2.5 bg-teal-50 rounded-xl">
+                <FiPackage className="w-5 h-5 text-teal-600" />
               </div>
               <div className="flex-1">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-1">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900">
                   Kebutuhan Material
                 </h1>
-                <p className="text-gray-600 text-sm sm:text-base">
+                <p className="text-gray-500 text-xs sm:text-sm mt-0.5">
                   Kelola daftar kebutuhan material untuk proyek Anda
                 </p>
               </div>
             </div>
-            <div className="flex justify-end">
-              <button
-                onClick={() => {
-                  setEditingMaterial(null);
-                  setFormData({
-                    name: "",
-                    description: "",
-                    quantity: "",
-                    unit: "",
-                  });
-                  setIsModalOpen(true);
-                }}
-                className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-xl hover:from-teal-700 hover:to-teal-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-medium text-sm sm:text-base"
-              >
-                <FiPlus className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden xs:inline">Tambah Material</span>
-                <span className="xs:hidden">Tambah</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingMaterial(null);
+                setFormData({
+                  name: "",
+                  description: "",
+                  quantity: "",
+                  unit: "",
+                });
+                setIsModalOpen(true);
+              }}
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors shadow-sm font-medium text-sm"
+            >
+              <FiPlus className="w-4 h-4" />
+              Tambah Material
+            </button>
           </div>
         </div>
 

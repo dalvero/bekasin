@@ -112,16 +112,16 @@ export default function WorksPage() {
   }
 
   return (
-    <div className="p-4 sm:p-0">
-      <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+    <div className="w-full space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <h1 className="text-lg sm:text-xl font-bold text-gray-900">
           Kelola Karya
         </h1>
         <Link
           href="/mitra/dashboard/works/new"
-          className="inline-flex items-center justify-center px-4 py-2.5 sm:py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-colors touch-manipulation"
+          className="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 transition-colors"
         >
-          <FiPlus className="mr-2 -ml-1 h-4 w-4 sm:h-5 sm:w-5" />
+          <FiPlus className="mr-2 -ml-1 h-4 w-4" />
           Tambah Karya
         </Link>
       </div>
@@ -134,7 +134,7 @@ export default function WorksPage() {
             placeholder="Cari karya..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 sm:pl-10 w-full rounded-md bg-white border border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 py-2.5 sm:py-2 px-3 text-sm sm:text-base"
+            className="pl-9 w-full rounded-lg bg-white border border-gray-300 shadow-sm focus:outline-none focus:border-teal-600 py-2 px-3 text-sm"
           />
         </div>
         <CustomSelect

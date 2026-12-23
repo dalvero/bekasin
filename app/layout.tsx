@@ -65,10 +65,7 @@ export default function RootLayout({
               reverseOrder={false}
               gutter={8}
               toastOptions={{
-                duration: 2000,
-                style: {
-                  minWidth: "700px",
-                },
+                duration: 2500,
               }}
             />
             <ChatbotWrapper />

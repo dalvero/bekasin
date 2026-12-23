@@ -149,3 +149,81 @@ export async function GET(
     );
   }
 }
+
+/**
+ * Hapus pesanan yang sudah DIBATALKAN oleh pemilik pesanan (atau ADMIN).
+ * Pesanan selain CANCELLED ditolak secara atomik untuk menjaga integritas transaksi.
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { orderId: string } }
+) {
+  const session = await getAuthSession();
+  if (!session?.user?.email) {
+    return NextResponse.json(
+      { error: "Tidak terautentikasi" },
+      { status: 401 }
+    );
+  }
+
+  const { orderId } = params;
+  if (!orderId) {
+    return NextResponse.json(
+      { error: "ID Pesanan tidak ditemukan" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, userEmail: true, status: true },
+    });
+
+    if (!order) {
+      return NextResponse.json(
+        { error: "Pesanan tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    if (
+      session.user.role !== "ADMIN" &&
+      order.userEmail !== session.user.email
+    ) {
+      return NextResponse.json(
+        { error: "Tidak diizinkan menghapus pesanan ini" },
+        { status: 403 }
+      );
+    }
+
+    if (order.status.toUpperCase() !== "CANCELLED") {
+      return NextResponse.json(
+        { error: "Hanya pesanan yang dibatalkan yang dapat dihapus." },
+        { status: 400 }
+      );
+    }
+
+    const deleted = await prisma.order.deleteMany({
+      where: {
+        id: orderId,
+        status: { equals: "CANCELLED", mode: "insensitive" },
+      },
+    });
+
+    if (deleted.count !== 1) {
+      return NextResponse.json(
+        { error: "Pesanan tidak dapat dihapus karena statusnya telah berubah." },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({ message: "Pesanan berhasil dihapus." });
+  } catch (error) {
+    console.error(`Error deleting order ${orderId}:`, error);
+    return NextResponse.json(
+      { error: "Gagal menghapus pesanan." },
+      { status: 500 }
+    );
+  }
+}

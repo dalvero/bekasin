@@ -10,6 +10,7 @@ import {
   estimateDelivery,
   extractFirstImage,
 } from "@/lib/orders";
+import { cancelOrderAndRestoreStock } from "@/lib/orderActions";
 import type { SellerOrderDetail, SellerOrderDetailItem } from "@/types";
 export const dynamic = "force-dynamic";
 
@@ -158,67 +159,68 @@ export async function PUT(
 
     const { status: newStatus } = validation.data;
 
-    const updatedOrder = await prisma.$transaction(async (tx) => {
-      const orderToUpdate = await tx.order.findFirst({
-        where: {
-          id: orderId,
-          items: { some: { product: { sellerId } } },
+    const orderToUpdate = await prisma.order.findFirst({
+      where: {
+        id: orderId,
+        items: { some: { product: { sellerId } } },
+      },
+      select: {
+        id: true,
+        status: true,
+        paymentMethod: true,
+        items: {
+          select: { productId: true, quantity: true },
         },
-        select: {
-          id: true,
-          status: true,
-          paymentMethod: true,
-          items: {
-            select: { productId: true, quantity: true },
-          },
-        },
-      });
+      },
+    });
 
-      if (!orderToUpdate) {
-        throw new Error("NOT_FOUND");
-      }
+    if (!orderToUpdate) {
+      return NextResponse.json(
+        { error: "Pesanan tidak ditemukan atau Anda tidak memiliki akses." },
+        { status: 404 }
+      );
+    }
 
-      const currentStatus = orderToUpdate.status.toUpperCase();
-      if (currentStatus === newStatus) {
-        return orderToUpdate;
-      }
+    const currentStatus = orderToUpdate.status.toUpperCase();
+    let updatedOrder = orderToUpdate;
 
+    if (currentStatus !== newStatus) {
       if (!canSellerTransitionStatus(currentStatus, newStatus)) {
-        throw new Error(
-          `Transisi status dari ${currentStatus} ke ${newStatus} tidak diizinkan.`
+        return NextResponse.json(
+          {
+            error: `Transisi status dari ${currentStatus} ke ${newStatus} tidak diizinkan.`,
+          },
+          { status: 400 }
         );
       }
 
-      // Gunakan updateMany dengan guard status lama agar mencegah double-restore stok saat klik ganda
-      const updateResult = await tx.order.updateMany({
-        where: { id: orderId, status: orderToUpdate.status },
-        data: { status: newStatus },
-      });
-
-      if (updateResult.count !== 1) {
-        throw new Error("CONFLICT");
-      }
-
-      // Kembalikan stok produk secara atomik jika pesanan dibatalkan penjual
       if (newStatus === OrderStatus.CANCELLED) {
-        for (const item of orderToUpdate.items) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: {
-              stock: { increment: item.quantity },
-              isSold: false,
-              soldAt: null,
-            },
-          });
+        const cancelled = await cancelOrderAndRestoreStock(
+          orderToUpdate.id,
+          orderToUpdate.status,
+          orderToUpdate.items
+        );
+        if (!cancelled) {
+          return NextResponse.json(
+            { error: "Status pesanan sudah berubah. Silakan muat ulang halaman." },
+            { status: 409 }
+          );
+        }
+      } else {
+        const updateResult = await prisma.order.updateMany({
+          where: { id: orderId, status: orderToUpdate.status },
+          data: { status: newStatus },
+        });
+        if (updateResult.count !== 1) {
+          return NextResponse.json(
+            { error: "Status pesanan sudah berubah. Silakan muat ulang halaman." },
+            { status: 409 }
+          );
         }
       }
 
-      return {
-        id: orderToUpdate.id,
-        status: newStatus,
-        paymentMethod: orderToUpdate.paymentMethod,
-      };
-    });
+      updatedOrder = { ...orderToUpdate, status: newStatus };
+    }
 
     const derivedPayment = derivePaymentStatus(
       updatedOrder.status,
@@ -236,25 +238,74 @@ export async function PUT(
     });
   } catch (error) {
     console.error(`Error updating order ${orderId} API:`, error);
-    if (error instanceof Error) {
-      if (error.message === "NOT_FOUND") {
-        return NextResponse.json(
-          { error: "Pesanan tidak ditemukan atau Anda tidak memiliki akses." },
-          { status: 404 }
-        );
-      }
-      if (error.message === "CONFLICT") {
-        return NextResponse.json(
-          { error: "Status pesanan sudah berubah. Silakan muat ulang halaman." },
-          { status: 409 }
-        );
-      }
-      if (error.message.startsWith("Transisi status")) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
-      }
-    }
     return NextResponse.json(
       { error: "Gagal memperbarui status pesanan." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Hapus pesanan yang sudah DIBATALKAN dari daftar pesanan seller.
+ * Pesanan selain CANCELLED ditolak secara atomik.
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { orderId: string } }
+) {
+  const session = await getAuthSession();
+  if (!session?.user || session.user.role !== "SELLER") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const sellerId = session.user.id;
+  const { orderId } = params;
+
+  if (!orderId) {
+    return NextResponse.json({ error: "Order ID diperlukan" }, { status: 400 });
+  }
+
+  try {
+    const order = await prisma.order.findFirst({
+      where: {
+        id: orderId,
+        items: { some: { product: { sellerId } } },
+      },
+      select: { id: true, status: true },
+    });
+
+    if (!order) {
+      return NextResponse.json(
+        { error: "Pesanan tidak ditemukan atau Anda tidak memiliki akses." },
+        { status: 404 }
+      );
+    }
+
+    if (order.status.toUpperCase() !== "CANCELLED") {
+      return NextResponse.json(
+        { error: "Hanya pesanan yang dibatalkan yang dapat dihapus." },
+        { status: 400 }
+      );
+    }
+
+    const deleted = await prisma.order.deleteMany({
+      where: {
+        id: orderId,
+        status: { equals: "CANCELLED", mode: "insensitive" },
+      },
+    });
+
+    if (deleted.count !== 1) {
+      return NextResponse.json(
+        { error: "Pesanan tidak dapat dihapus karena statusnya telah berubah." },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({ message: "Pesanan berhasil dihapus." });
+  } catch (error) {
+    console.error(`Error deleting order ${orderId} API:`, error);
+    return NextResponse.json(
+      { error: "Gagal menghapus pesanan." },
       { status: 500 }
     );
   }

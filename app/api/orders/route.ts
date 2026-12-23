@@ -27,7 +27,7 @@ const createOrderSchema = z.object({
     .optional()
     .default("direct_delivery"),
   paymentMethod: z
-    .enum(["cod", "transfer"])
+    .enum(["cod", "bank_transfer", "ewallet", "qris", "online", "transfer"])
     .optional()
     .default("cod"),
 });

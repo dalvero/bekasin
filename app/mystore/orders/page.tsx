@@ -16,10 +16,12 @@ import {
   FiUser,
   FiChevronRight,
   FiCheck,
+  FiTrash2,
 } from "react-icons/fi";
 import type { SellerOrderListItem } from "@/types";
 import { formatOrderId } from "@/lib/orders";
 import { showToast } from "@/app/components/CustomToast";
+import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 
 const ORDER_STATUS = {
   PENDING: "PENDING",
@@ -100,6 +102,8 @@ export default function MyOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<OrderStatusType | "all">(
@@ -234,6 +238,30 @@ export default function MyOrdersPage() {
       );
     } finally {
       setUpdatingOrderId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/mystore/orders/${deleteTargetId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menghapus pesanan.");
+      }
+      showToast("Pesanan dibatalkan berhasil dihapus.", "success");
+      await fetchData(currentPage, true);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Gagal menghapus pesanan.",
+        "error"
+      );
+    } finally {
+      setIsDeleting(false);
+      setDeleteTargetId(null);
     }
   };
 
@@ -409,6 +437,17 @@ export default function MyOrdersPage() {
                       <FiCreditCard className="w-3 h-3" />
                       {order.paymentStatusLabel || order.paymentStatus}
                     </span>
+                    {order.status.toUpperCase() === "CANCELLED" && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTargetId(order.id)}
+                        title="Hapus pesanan dibatalkan"
+                        aria-label="Hapus pesanan dibatalkan"
+                        className="cursor-pointer p-0.5 ml-0.5 text-gray-400 hover:text-red-500 transition-colors bg-transparent border-0 outline-none"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -518,6 +557,16 @@ export default function MyOrdersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        isOpen={Boolean(deleteTargetId)}
+        title="Hapus Pesanan?"
+        itemType="pesanan dibatalkan"
+        itemName={deleteTargetId ? formatOrderId(deleteTargetId) : null}
+        isDeleting={isDeleting}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

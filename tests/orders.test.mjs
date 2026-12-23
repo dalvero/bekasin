@@ -7,6 +7,8 @@ import {
   estimateDelivery,
   formatOrderId,
   generateReadableOrderId,
+  getPaymentExpiryMinutes,
+  isOrderPaymentExpired,
 } from "../lib/orders.ts";
 
 const sampleProducts = [
@@ -178,4 +180,29 @@ test("generateReadableOrderId and formatOrderId produce readable BKS-YYYYMMDD-XX
   assert.match(id, /^BKS-20261218-[A-Z2-9]{4}$/);
   assert.equal(formatOrderId(id), id);
   assert.equal(formatOrderId("cm1234567890abcdef"), "#CM123456");
+});
+
+test("payment expiry uses 15m for QRIS/E-Wallet and 24h for bank transfer", () => {
+  const createdAt = new Date("2026-12-21T07:00:00Z");
+  assert.equal(getPaymentExpiryMinutes("qris"), 15);
+  assert.equal(getPaymentExpiryMinutes("ewallet"), 15);
+  assert.equal(getPaymentExpiryMinutes("bank_transfer"), 1440);
+  assert.equal(getPaymentExpiryMinutes("cod"), 0);
+
+  assert.equal(
+    isOrderPaymentExpired(createdAt, "qris", new Date("2026-12-21T07:10:00Z")),
+    false
+  );
+  assert.equal(
+    isOrderPaymentExpired(createdAt, "qris", new Date("2026-12-21T07:16:00Z")),
+    true
+  );
+  assert.equal(
+    isOrderPaymentExpired(createdAt, "bank_transfer", new Date("2026-12-21T08:00:00Z")),
+    false
+  );
+  assert.equal(
+    isOrderPaymentExpired(createdAt, "cod", new Date("2026-12-25T07:00:00Z")),
+    false
+  );
 });

@@ -13,7 +13,10 @@ import {
   FiShoppingBag,
   FiTruck,
   FiChevronRight,
+  FiTrash2,
 } from "react-icons/fi";
+import { toast } from "react-hot-toast";
+import ConfirmDeleteDialog from "@/app/admin/components/ConfirmDeleteDialog";
 import { useProfileCacheStore } from "@/app/store/profileCacheStore";
 import { DeliveryEstimate, formatOrderId } from "@/lib/orders";
 
@@ -63,7 +66,36 @@ export default function OrdersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const ordersPerPage = 10;
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/orders/${deleteTargetId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menghapus pesanan.");
+      }
+      setOrders((prev) => {
+        const next = prev.filter((o) => o.id !== deleteTargetId);
+        setCache<Order[]>(userId, "orders", next);
+        return next;
+      });
+      toast.success("Pesanan dibatalkan berhasil dihapus.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menghapus pesanan."
+      );
+    } finally {
+      setIsDeleting(false);
+      setDeleteTargetId(null);
+    }
+  };
 
   useEffect(() => {
     if (status !== "authenticated" || !userId) return;
@@ -249,11 +281,24 @@ export default function OrdersPage() {
                       {formatOrderId(order.id)}
                     </span>
                   </div>
-                  <span
-                    className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-full ${badge.className}`}
-                  >
-                    {badge.label}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-full ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                    {normalizedStatus === "CANCELLED" && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTargetId(order.id)}
+                        title="Hapus pesanan dibatalkan"
+                        aria-label="Hapus pesanan dibatalkan"
+                        className="cursor-pointer p-0.5 text-gray-400 hover:text-red-500 transition-colors bg-transparent border-0 outline-none"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Body Card: Gambar Produk + Info + Estimasi */}
@@ -347,6 +392,16 @@ export default function OrdersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        isOpen={Boolean(deleteTargetId)}
+        title="Hapus Pesanan?"
+        itemType="riwayat pesanan"
+        itemName={deleteTargetId ? formatOrderId(deleteTargetId) : null}
+        isDeleting={isDeleting}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

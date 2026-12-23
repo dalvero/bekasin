@@ -22,6 +22,7 @@ import {
 } from "react-icons/fi";
 import { toast } from "react-hot-toast";
 import { SHIPPING_LABELS, estimateDelivery, formatOrderId } from "@/lib/orders";
+import { openMidtransSnap } from "@/lib/midtransClient";
 import {
   LOCATION_CHANGED_EVENT,
   SelectedLocationPref,
@@ -53,6 +54,40 @@ interface SavedAddress {
   isPrimary: boolean;
 }
 
+type CheckoutPaymentMethod = "cod" | "bank_transfer" | "ewallet" | "qris";
+
+const PAYMENT_OPTIONS: {
+  id: CheckoutPaymentMethod;
+  title: string;
+  desc: string;
+  note: string;
+}[] = [
+  {
+    id: "qris",
+    title: "QRIS",
+    desc: "Scan lewat DANA, ShopeePay, GoPay, SeaBank, BCA, BRI, dan semua m-banking",
+    note: "Pembayaran otomatis terkonfirmasi melalui Midtrans Snap Sandbox.",
+  },
+  {
+    id: "ewallet",
+    title: "E-Wallet",
+    desc: "DANA, ShopeePay, GoPay",
+    note: "Pilih DANA, ShopeePay, atau GoPay pada popup Midtrans Snap Sandbox.",
+  },
+  {
+    id: "bank_transfer",
+    title: "Transfer Bank / Virtual Account",
+    desc: "BCA, BRI, BNI, Mandiri, Permata, SeaBank, CIMB, BSI",
+    note: "Dapatkan nomor Virtual Account otomatis dan uji bayar di Simulator Midtrans Sandbox.",
+  },
+  {
+    id: "cod",
+    title: "Bayar di Tempat (COD)",
+    desc: "Bayar tunai langsung saat barang sampai",
+    note: "Bayar tunai langsung ke kurir saat barang sampai di alamat Anda. Pastikan uang pas.",
+  },
+];
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession({
@@ -67,6 +102,8 @@ export default function CheckoutPage() {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shippingMethod = "direct_delivery";
+  const [paymentMethod, setPaymentMethod] =
+    useState<CheckoutPaymentMethod>("cod");
 
   const removeFromCart = useCartStore((state) => state.removeFromCart);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -316,7 +353,7 @@ export default function CheckoutPage() {
         quantity: item.quantity,
       })),
       shippingMethod,
-      paymentMethod: "cod",
+      paymentMethod,
     };
 
     try {
@@ -333,15 +370,73 @@ export default function CheckoutPage() {
         );
       }
 
-      toast.success(
-        `Pesanan ${formatOrderId(result.order.id)} berhasil dibuat!`
-      );
-
+      const orderId = result.order.id as string;
       checkoutItems.forEach((item) => removeFromCart(item.id));
       localStorage.removeItem("checkoutItems");
 
-      startNavigationProgress();
-      router.push(`/profile/orders/${result.order.id}`);
+      if (paymentMethod === "cod") {
+        toast.success(`Pesanan ${formatOrderId(orderId)} berhasil dibuat!`);
+        startNavigationProgress();
+        router.push(`/profile/orders/${orderId}`);
+        return;
+      }
+
+      // Alur pembayaran online (Midtrans Snap Sandbox)
+      const snapRes = await fetch("/api/payments/snap-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+      const snapData = await snapRes.json();
+
+      if (!snapRes.ok) {
+        toast.error(
+          snapData.error ||
+            "Pesanan tersimpan. Lanjutkan pembayaran di halaman detail pesanan."
+        );
+        startNavigationProgress();
+        router.push(`/profile/orders/${orderId}`);
+        return;
+      }
+
+      if (snapData.alreadyPaid) {
+        toast.success("Pembayaran sudah diterima!");
+        startNavigationProgress();
+        router.push(`/profile/orders/${orderId}`);
+        return;
+      }
+
+      const goToOrderDetail = () => {
+        startNavigationProgress();
+        router.push(`/profile/orders/${orderId}`);
+      };
+
+      await openMidtransSnap(snapData.token, {
+        onSuccess: async () => {
+          await fetch("/api/payments/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId,
+              midtransOrderId: snapData.midtransOrderId,
+            }),
+          }).catch(() => {});
+          toast.success("Pembayaran berhasil!");
+          goToOrderDetail();
+        },
+        onPending: () => {
+          toast.success("Menunggu pembayaran. Selesaikan lewat detail pesanan.");
+          goToOrderDetail();
+        },
+        onError: () => {
+          toast.error("Pembayaran gagal. Anda bisa mencoba ulang di detail pesanan.");
+          goToOrderDetail();
+        },
+        onClose: () => {
+          toast("Pesanan tersimpan. Lanjutkan pembayaran di detail pesanan.");
+          goToOrderDetail();
+        },
+      });
     } catch (err: unknown) {
       const anError = err as Error;
       setError(anError.message || "Terjadi kesalahan saat membuat pesanan.");
@@ -627,55 +722,44 @@ export default function CheckoutPage() {
               </h2>
 
               <div className="space-y-3">
-                {/* COD - Active */}
-                <div className="p-4 border border-teal-500 bg-teal-50 rounded-lg cursor-pointer transition-colors flex items-center">
-                  <div className="w-5 h-5 rounded-full border-2 border-teal-500 mr-3 flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-teal-500"></div>
-                  </div>
-                  <div className="flex-grow">
-                    <div className="font-medium">Bayar di Tempat (COD)</div>
-                    <div className="text-sm text-gray-500">
-                      Bayar tunai saat barang sampai
-                    </div>
-                  </div>
-                </div>
+                {PAYMENT_OPTIONS.map((option) => {
+                  const selected = paymentMethod === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(option.id)}
+                      className={`w-full text-left p-4 border rounded-lg cursor-pointer transition-colors flex items-center ${
+                        selected
+                          ? "border-teal-600 bg-teal-50"
+                          : "border-gray-200 bg-white hover:border-teal-400"
+                      }`}
+                    >
+                      <div
+                        className={`w-5 h-5 rounded-full border-2 mr-3 flex items-center justify-center flex-shrink-0 ${
+                          selected ? "border-teal-600" : "border-gray-300"
+                        }`}
+                      >
+                        {selected && (
+                          <div className="w-2.5 h-2.5 rounded-full bg-teal-600" />
+                        )}
+                      </div>
+                      <div className="flex-grow min-w-0">
+                        <div className="font-medium text-gray-900">
+                          {option.title}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {option.desc}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
 
-                {/* Bank Transfer - Disabled */}
-                <div className="p-4 border border-gray-200 bg-gray-100 rounded-lg cursor-not-allowed opacity-60 flex items-center">
-                  <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center"></div>
-                  <div className="flex-grow">
-                    <div className="font-medium text-gray-500">
-                      Transfer Bank
-                    </div>
-                    <div className="text-sm text-gray-400">
-                      Segera hadir - BCA, BNI, Mandiri, BRI
-                    </div>
-                  </div>
-                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
-                    Segera
-                  </span>
-                </div>
-
-                {/* E-Wallet - Disabled */}
-                <div className="p-4 border border-gray-200 bg-gray-100 rounded-lg cursor-not-allowed opacity-60 flex items-center">
-                  <div className="w-5 h-5 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center"></div>
-                  <div className="flex-grow">
-                    <div className="font-medium text-gray-500">E-Wallet</div>
-                    <div className="text-sm text-gray-400">
-                      Segera hadir - GoPay, OVO, DANA, LinkAja
-                    </div>
-                  </div>
-                  <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
-                    Segera
-                  </span>
-                </div>
-
-                <div className="p-4 bg-green-50 border border-green-100 rounded-lg mt-4 flex items-start">
-                  <FiInfo className="text-green-500 mt-0.5 mr-3 flex-shrink-0" />
-                  <div className="text-sm text-green-700">
-                    <strong>Cash on Delivery (COD):</strong> Bayar tunai
-                    langsung ke kurir saat barang sampai di alamat Anda.
-                    Pastikan uang pas ya!
+                <div className="p-4 bg-teal-50/70 border border-teal-100 rounded-lg mt-4 flex items-start">
+                  <FiInfo className="text-teal-600 mt-0.5 mr-3 flex-shrink-0" />
+                  <div className="text-sm text-teal-800">
+                    {PAYMENT_OPTIONS.find((o) => o.id === paymentMethod)?.note}
                   </div>
                 </div>
               </div>

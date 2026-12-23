@@ -39,9 +39,43 @@ export const SHIPPING_LABELS: Record<string, string> = {
 
 export const PAYMENT_LABELS: Record<string, string> = {
   cod: "Bayar di Tempat (COD)",
-  bank_transfer: "Transfer Bank",
-  ewallet: "E-Wallet",
+  bank_transfer: "Transfer Bank / Virtual Account",
+  ewallet: "E-Wallet (DANA / ShopeePay / GoPay)",
+  qris: "QRIS",
+  online: "Pembayaran Online (Midtrans)",
+  transfer: "Transfer Bank",
 };
+
+/**
+ * Durasi batas waktu pembayaran (menit) berdasarkan metode bayar.
+ * QRIS/E-Wallet mengikuti standar cepat 15 menit; Transfer Bank/VA 24 jam.
+ */
+export function getPaymentExpiryMinutes(paymentMethod?: string | null): number {
+  const method = (paymentMethod || "cod").toLowerCase();
+  if (method === "cod") return 0;
+  if (method === "qris" || method === "ewallet") return 15;
+  return 24 * 60;
+}
+
+export function getPaymentDeadline(
+  createdAt: Date | string,
+  paymentMethod?: string | null
+): Date | null {
+  const minutes = getPaymentExpiryMinutes(paymentMethod);
+  if (minutes <= 0) return null;
+  const base = createdAt instanceof Date ? createdAt : new Date(createdAt);
+  return new Date(base.getTime() + minutes * 60_000);
+}
+
+export function isOrderPaymentExpired(
+  createdAt: Date | string,
+  paymentMethod?: string | null,
+  now: Date = new Date()
+): boolean {
+  const deadline = getPaymentDeadline(createdAt, paymentMethod);
+  if (!deadline) return false;
+  return now.getTime() >= deadline.getTime();
+}
 
 export interface DerivedPaymentStatus {
   code: "PAID" | "UNPAID" | "PENDING" | "REFUNDED" | "CANCELLED";

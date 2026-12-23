@@ -1,12 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import {
   Bot,
   MessageCircle,
-  User,
-  LogOut,
   CheckCircle,
   Send,
   Search,
@@ -17,115 +15,151 @@ import {
 
 interface ChatModeSelectorProps {
   onSelectMode: (mode: "chatbot" | "cs") => void;
-  onLogout: () => void;
   userName: string;
 }
 
+const HELP_ITEMS = [
+  {
+    q: "Bagaimana cara memesan barang?",
+    a: "Pilih produk → Tambah ke Keranjang → Checkout dan pilih metode bayar.",
+  },
+  {
+    q: "Metode pembayaran apa saja?",
+    a: "Mendukung QRIS, E-Wallet (GoPay/DANA/ShopeePay), Transfer Bank/VA, dan COD.",
+  },
+  {
+    q: "Berapa lama pengiriman?",
+    a: "Dalam kota ±1 hari, satu provinsi 1–2 hari, luar provinsi 2–5 hari.",
+  },
+  {
+    q: "Butuh bantuan lebih lanjut?",
+    a: "Buka tab Messages untuk kirim pesan langsung ke tim CS.",
+  },
+];
+
 const ChatModeSelector: React.FC<ChatModeSelectorProps> = ({
   onSelectMode,
-  onLogout,
   userName,
 }) => {
+  const [activeTab, setActiveTab] = useState<"home" | "help">("home");
+
   return (
-    <div
-      className="min-h-screen  overflow-y-auto scrollbar-hide"
-      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-    >
-      <style jsx>{`
-        div::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
+    <div className="flex flex-col flex-1 min-h-0 h-full bg-gray-100">
       {/* Bagian Atas - Gelap */}
-      <div className="bg-teal-900  text-white p-6 pb-12">
-        <div className="flex items-center justify-between mb-8">
-          <div className="mt-1">
-            <Image
-              src="/images/bekasin.ai.png"
-              alt="Bekasin Logo"
-              width={152}
-              height={40}
-              className="w-34  h-8"
-            />
-          </div>
-          <button
-            onClick={onLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors"
-          >
-            <LogOut size={16} />
-            Logout
-          </button>
+      <div className="bg-teal-900 text-white px-4 pt-4 pb-8 flex-shrink-0">
+        <div className="mb-3">
+          <Image
+            src="/images/bekasin.ai.png"
+            alt="Bekasin Logo"
+            width={112}
+            height={28}
+            className="h-6 w-auto"
+          />
         </div>
 
-        {/* Bagian Sambutan */}
-        <div className="mb-6">
-          <h3 className="text-2xl font-semibold mb-2">Butuh bantuan?</h3>
-          <h4 className="text-xl font-semibold text-gray-300">
-            Bagaimana kami bisa membantumu?
-          </h4>
-        </div>
+        <h3 className="text-base font-semibold leading-snug">
+          {activeTab === "home" ? "Butuh bantuan?" : "Pusat Bantuan"}
+        </h3>
+        <p className="text-xs text-teal-100/90 mt-0.5">
+          {activeTab === "home"
+            ? "Bagaimana kami bisa membantumu?"
+            : "Jawaban cepat seputar Bekasin"}
+        </p>
       </div>
 
-      {/* Bagian Bawah - Putih */}
-      <div className="bg-gray-200 text-gray-900 px-6 mt-0 sm:-mt-2 pt-4 min-h-[50vh] pb-10">
-        {/* Card Status - Bertumpuk */}
-        <div className="bg-white border border-gray-200 rounded-xl p-2 mb-2 sm:mb-2 shadow-sm -mt-16">
-          <div className="flex items-center gap-2 mb-2">
-            <CheckCircle className="text-green-500" size={24} />
-            <div>
-              <p className="text-lg text-gray-700">Halo, {userName}!</p>
-              <p className="text-sm text-gray-600 mt-1">
-                Pilih layanan yang Anda butuhkan:
-              </p>
+      {/* Bagian Tengah - Scrollable */}
+      <div className="flex-1 min-h-0 px-3.5 pb-3 -mt-5 space-y-2.5 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        {activeTab === "home" ? (
+          <>
+            <div className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 shadow-sm flex items-center gap-2.5">
+              <CheckCircle className="text-teal-600 shrink-0" size={18} />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-gray-800 truncate">
+                  Halo, {userName}!
+                </p>
+                <p className="text-xs text-gray-500">
+                  Pilih layanan yang Anda butuhkan:
+                </p>
+              </div>
             </div>
+
+            <div className="bg-white border border-gray-200 rounded-xl p-2.5 space-y-2 shadow-sm">
+              <button
+                type="button"
+                onClick={() => onSelectMode("cs")}
+                className="w-full flex items-center justify-between px-3 py-2.5 bg-gray-50 hover:bg-teal-50 border border-gray-100 hover:border-teal-200 rounded-lg text-xs font-medium text-gray-800 transition-colors"
+              >
+                <span className="flex items-center gap-2.5">
+                  <MessageCircle size={16} className="text-teal-700" />
+                  Send us a message
+                </span>
+                <Send size={13} className="text-teal-600" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectMode("chatbot")}
+                className="w-full flex items-center justify-between px-3 py-2.5 bg-gray-50 hover:bg-teal-50 border border-gray-100 hover:border-teal-200 rounded-lg text-xs font-medium text-gray-800 transition-colors"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Bot size={16} className="text-teal-700" />
+                  Chatbot AI
+                </span>
+                <Search size={13} className="text-teal-600" />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="bg-white border border-gray-200 rounded-xl p-3 space-y-2.5 shadow-sm">
+            {HELP_ITEMS.map((item) => (
+              <div
+                key={item.q}
+                className="pb-2 border-b border-gray-100 last:border-b-0 last:pb-0"
+              >
+                <p className="text-xs font-semibold text-gray-800">{item.q}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+                  {item.a}
+                </p>
+              </div>
+            ))}
           </div>
-        </div>
-
-        {/* Tombol Aksi */}
-        <div className="space-y-3 bg-white border pb-35 sm:pb-40 border-gray-200 rounded-xl p-4 mb-6 shadow-sm">
-          {/* Tombol Kirim Pesan */}
-          <button
-            onClick={() => onSelectMode("cs")}
-            className="w-full flex items-center justify-between p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors group"
-          >
-            <div className="flex items-center gap-3">
-              <MessageCircle size={20} />
-              <span>Send us a message</span>
-            </div>
-            <Send size={16} className="text-blue-500" />
-          </button>
-
-          {/* Tombol Chatbot AI */}
-          <button
-            onClick={() => onSelectMode("chatbot")}
-            className="w-full flex items-center justify-between p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors group"
-          >
-            <div className="flex items-center gap-3">
-              <Bot size={20} />
-              <span>Chatbot AI</span>
-            </div>
-            <Search size={16} className="text-blue-500" />
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Navigasi Bawah */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100">
-        <div className="flex items-center justify-around py-4">
-          <button className="flex flex-col items-center gap-1 text-blue-400">
-            <Home size={24} />
-            <span className="text-xs">Home</span>
+      {/* Navigasi Bawah - Selalu di dasar popup */}
+      <div className="bg-white border-t border-gray-200 flex-shrink-0">
+        <div className="flex items-center justify-around py-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("home")}
+            className={`flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === "home"
+                ? "text-teal-700"
+                : "text-gray-400 hover:text-teal-700"
+            }`}
+          >
+            <Home size={16} />
+            <span className="text-[11px] font-medium">Home</span>
           </button>
           <button
-            className="flex flex-col items-center gap-1 text-gray-400"
+            type="button"
             onClick={() => onSelectMode("cs")}
+            className="flex flex-col items-center gap-0.5 text-gray-400 hover:text-teal-700 transition-colors"
           >
-            <MessageSquare size={24} />
-            <span className="text-xs">Messages</span>
+            <MessageSquare size={16} />
+            <span className="text-[11px]">Messages</span>
           </button>
-          <button className="flex flex-col items-center gap-1 text-gray-400">
-            <HelpCircle size={24} />
-            <span className="text-xs">Help</span>
+          <button
+            type="button"
+            onClick={() => setActiveTab("help")}
+            className={`flex flex-col items-center gap-0.5 transition-colors ${
+              activeTab === "help"
+                ? "text-teal-700"
+                : "text-gray-400 hover:text-teal-700"
+            }`}
+          >
+            <HelpCircle size={16} />
+            <span className="text-[11px] font-medium">Help</span>
           </button>
         </div>
       </div>

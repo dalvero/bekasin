@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import toast from "react-hot-toast";
+import { FiTrash2 } from "react-icons/fi";
 import Message, { MessageData } from "./message";
 import "../chatbot.css";
 
 interface CsChatProps {
-  userEmail: string;
-  userName: string;
   onBack: () => void;
 }
 
@@ -32,49 +31,33 @@ const SendIcon = () => (
   </svg>
 );
 
-const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
+const CsChat: React.FC<CsChatProps> = ({ onBack }) => {
   const [messages, setMessages] = useState<MessageData[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load chat history saat component mount
-  useEffect(() => {
-    loadChatHistory();
-
-    // Setup polling untuk cek pesan baru setiap 3 detik
-    pollingRef.current = setInterval(() => {
-      loadChatHistory();
-    }, 3000);
-
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current);
-      }
-    };
-  }, [userEmail]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    if (!fetchLoading) {
-      inputRef.current?.focus();
-    }
-  }, [messages, fetchLoading]);
-
-  const loadChatHistory = async () => {
+  const loadChatHistory = useCallback(async () => {
     try {
-      const response = await fetch(
-        `/api/cs-chat/history?email=${encodeURIComponent(userEmail)}`
-      );
+      const response = await fetch("/api/cs-chat/history");
+      if (response.status === 401) {
+        if (pollingRef.current) {
+          clearInterval(pollingRef.current);
+          pollingRef.current = null;
+        }
+        toast.error("Sesi berakhir. Silakan login kembali.");
+        return;
+      }
+
       const data = await response.json();
 
       if (data.success) {
         const formattedMessages: MessageData[] = [];
 
-        // Tambah pesan welcome jika belum ada chat
         if (data.messages.length === 0) {
           formattedMessages.push({
             id: "cs-initial",
@@ -83,16 +66,13 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
           });
         }
 
-        // Format riwayat chat
         data.messages.forEach((msg: CsMessage) => {
-          // Pesan user
           formattedMessages.push({
             id: `user-${msg.id}`,
             text: msg.message,
             sender: "user",
           });
 
-          // Admin reply jika ada
           if (msg.adminReply) {
             formattedMessages.push({
               id: `admin-${msg.id}`,
@@ -106,7 +86,6 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
       }
     } catch (error) {
       console.error("Error loading chat history:", error);
-      // Set default message jika error
       setMessages([
         {
           id: "cs-initial",
@@ -117,30 +96,51 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
     } finally {
       setFetchLoading(false);
     }
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputValue.trim() || isLoading) return;
+  // Load & polling riwayat chat tiap 3 detik (skip saat tab tersembunyi)
+  useEffect(() => {
+    loadChatHistory();
+
+    pollingRef.current = setInterval(() => {
+      if (!document.hidden) loadChatHistory();
+    }, 3000);
+
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+      }
+    };
+  }, [loadChatHistory]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!fetchLoading) {
+      inputRef.current?.focus();
+    }
+  }, [messages, fetchLoading]);
+
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const text = inputValue.trim();
+    if (!text || isLoading) return;
 
     const userMessage: MessageData = {
       id: Date.now().toString() + "-user",
-      text: inputValue,
+      text,
       sender: "user",
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    setInputValue("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
     setIsLoading(true);
 
     try {
       const response = await fetch("/api/cs-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userEmail,
-          userName,
-          message: inputValue,
-        }),
+        body: JSON.stringify({ message: text }),
       });
 
       if (response.ok) {
@@ -151,12 +151,21 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
         };
 
         setMessages((prev) => [...prev, confirmMessage]);
-        setInputValue("");
 
         // Refresh chat history setelah 1 detik
         setTimeout(() => {
           loadChatHistory();
         }, 1000);
+      } else {
+        const errData = await response.json().catch(() => null);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now().toString() + "-error",
+            text: errData?.error || "Gagal mengirim pesan. Silakan coba lagi.",
+            sender: "bot",
+          },
+        ]);
       }
     } catch (error) {
       console.error("Error sending CS message:", error);
@@ -172,11 +181,10 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
   };
 
   const deleteChat = async () => {
+    setConfirmDelete(false);
     try {
       const response = await fetch("/api/cs-chat/delete", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userEmail }),
       });
 
       if (response.ok) {
@@ -197,59 +205,6 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
     }
   };
 
-  const handleDeleteChat = () => {
-    toast(
-      (t) => (
-        <div style={{ padding: "8px" }}>
-          <p style={{ margin: "0 0 12px 0", fontWeight: "500" }}>
-            Yakin ingin menghapus semua chat?
-          </p>
-          <div
-            style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}
-          >
-            <button
-              onClick={() => {
-                toast.dismiss(t.id);
-                deleteChat();
-              }}
-              style={{
-                padding: "6px 12px",
-                backgroundColor: "#ef4444",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontSize: "14px",
-              }}
-            >
-              Ya, Hapus
-            </button>
-            <button
-              onClick={() => toast.dismiss(t.id)}
-              style={{
-                padding: "6px 12px",
-                backgroundColor: "#6b7280",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontSize: "14px",
-              }}
-            >
-              Batal
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        duration: Infinity,
-        style: {
-          minWidth: "300px",
-        },
-      }
-    );
-  };
-
   if (fetchLoading) {
     return (
       <div className="cs-chat-container">
@@ -258,18 +213,9 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
             ←
           </button>
           <h3>Customer Service</h3>
+          <span className="w-6" />
         </div>
-        <div className="loading">Loading chat history...</div>
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: "#363636",
-              color: "#fff",
-            },
-          }}
-        />
+        <div className="loading flex-1">Memuat riwayat chat...</div>
       </div>
     );
   }
@@ -282,13 +228,43 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
         </button>
         <h3>Customer Service</h3>
         <button
-          onClick={handleDeleteChat}
-          className="delete-chat-btn"
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className="p-1 text-gray-400 hover:text-red-500 transition-colors"
           title="Hapus Chat"
+          aria-label="Hapus Chat"
         >
-          🗑️
+          <FiTrash2 className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Konfirmasi hapus inline di dalam popup */}
+      {confirmDelete && (
+        <div className="absolute inset-0 z-20 bg-black/30 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-lg p-4 w-full max-w-[240px] text-center space-y-3">
+            <p className="text-xs font-medium text-gray-800">
+              Yakin ingin menghapus semua chat CS?
+            </p>
+            <div className="flex gap-2 justify-center">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="flex-1 py-1.5 text-xs font-medium border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={deleteChat}
+                className="flex-1 py-1.5 text-xs font-medium bg-red-500 hover:bg-red-600 text-white rounded-lg"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="chat-popup-messages">
         {messages.map((msg) => (
           <Message key={msg.id} message={msg} />
@@ -308,11 +284,21 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
         onSubmit={handleSubmit}
         className="chat-popup-input-area items-end flex"
       >
-        <input
+        <textarea
           ref={inputRef}
-          type="text"
+          rows={1}
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={(e) => {
+            setInputValue(e.target.value);
+            e.target.style.height = "auto";
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 88)}px`;
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
           placeholder="Ketik pesan untuk CS..."
           disabled={isLoading}
         />
@@ -320,17 +306,6 @@ const CsChat: React.FC<CsChatProps> = ({ userEmail, userName, onBack }) => {
           <SendIcon />
         </button>
       </form>
-
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: "#363636",
-            color: "#fff",
-          },
-        }}
-      />
     </div>
   );
 };

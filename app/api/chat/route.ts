@@ -2,11 +2,15 @@
 import prisma from "@/lib/prisma";
 import { createGroq } from "@ai-sdk/groq";
 import { streamText, CoreMessage } from "ai";
-import Groq from "groq-sdk";
+import { checkRateLimit } from "@/lib/rateLimit";
+import { NextRequest } from "next/server";
 
 const groq = createGroq({
   apiKey: process.env.GROQ_API_KEY,
 });
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const MAX_MESSAGE_LENGTH = 1000;
+const MAX_HISTORY_MESSAGES = 10;
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -46,13 +50,51 @@ function truncateText(text: string, maxLength: number = 100): string {
   return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
 }
 
-export async function POST(req: Request) {
-  const { messages }: { messages: CoreMessage[] } = await req.json();
+export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, {
+    limit: 20,
+    windowMs: 60_000,
+    prefix: "chat-ai",
+  });
+  if (limited) return limited;
+
+  let rawMessages: CoreMessage[];
+  try {
+    const body = await req.json();
+    rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+  } catch {
+    return new Response(JSON.stringify({ error: "Format request tidak valid." }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  if (rawMessages.length === 0) {
+    return new Response(JSON.stringify({ error: "Pesan tidak boleh kosong." }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const messages = rawMessages
+    .slice(-MAX_HISTORY_MESSAGES)
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"));
 
   const lastUserMessage = messages[messages.length - 1];
-  const userQueryContent = lastUserMessage.content;
-  const userQuery =
-    typeof userQueryContent === "string" ? userQueryContent.toLowerCase() : "";
+  const userQueryContent = lastUserMessage?.content;
+  const userQueryRaw =
+    typeof userQueryContent === "string" ? userQueryContent.trim() : "";
+
+  if (!userQueryRaw || userQueryRaw.length > MAX_MESSAGE_LENGTH) {
+    return new Response(
+      JSON.stringify({
+        error: `Pesan harus antara 1 sampai ${MAX_MESSAGE_LENGTH} karakter.`,
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const userQuery = userQueryRaw.toLowerCase();
 
   let context = "";
   let definitiveAnswer = "";
@@ -702,11 +744,7 @@ ${categoryStats}
         }
       }
 
-      // Jika tidak ada data ditemukan
-      if (!context && !definitiveAnswer) {
-        definitiveAnswer =
-          "Maaf, aku tidak menemukan informasi yang sesuai dengan pertanyaan kamu. Coba tanya dengan kata kunci yang berbeda ya! 🤔\n\nKamu bisa coba tanya tentang:\n- Produk terbaru\n- Mitra di area tertentu\n- Statistik BekasinAja\n- Artikel atau tips\n- Produk berdasarkan kategori\n- Dan masih banyak lagi! 😊";
-      }
+      // Jika tidak ada konteks DB, teruskan pertanyaan ke Groq AI agar jawaban tetap natural
     } catch (dbError) {
       console.error("Database query error:", dbError);
       definitiveAnswer =
@@ -738,12 +776,12 @@ TUGAS UTAMA:
 - Memberikan informasi terkini tentang BekasinAja
 - Memberikan tips sustainable living
 
-FORMAT RESPONSE:
-- Gunakan markdown untuk struktur yang rapi
-- Sertakan link yang relevan
-- Tampilkan harga dengan format yang benar
-- Sebutkan nama toko dan lokasi dengan jelas
-- Berikan context yang helpful
+FORMAT RESPONSE (WAJIB):
+- Jawab singkat, padat, maksimal 4–6 poin utama (cocok untuk popup chat kecil)
+- DILARANG menggunakan tabel markdown (| ... |), tag HTML (<br>), garis pemisah (---), atau heading (#, ##, ###)
+- Gunakan paragraf pendek, **teks tebal** untuk subjudul/poin penting, dan list "-" atau angka sederhana
+- Sertakan link yang relevan bila ada
+- Tampilkan harga dengan format yang benar dan sebutkan nama toko/lokasi dengan jelas
 
 PENTING:
 - Semua harga sudah dalam format yang benar (jangan tambah nol)
@@ -758,24 +796,27 @@ Jawab dengan gaya yang natural, informatif, dan engaging! 💫`,
 
   try {
     const result = await streamText({
-      model: groq("llama3-8b-8192"),
+      model: groq(GROQ_MODEL),
       messages: [systemMessage, ...messages],
       temperature: 0.7,
-      maxTokens: 1500,
+      maxTokens: 1024,
     });
     return result.toDataStreamResponse();
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error dari Groq API:", error);
-    if (error instanceof Groq.APIError) {
-      return new Response(`Error dari Groq: ${error.message}`, {
-        status: error.status,
-      });
+    const statusCode =
+      typeof error === "object" && error !== null && "statusCode" in error
+        ? Number((error as { statusCode?: number }).statusCode)
+        : 500;
+    if (statusCode === 429) {
+      return new Response(
+        "Kuota AI sementara penuh, coba lagi beberapa saat ya. ⏳",
+        { status: 429 }
+      );
     }
     return new Response(
       "Waduh, maaf banget, server AI lagi ada kendala. 🤖💔",
-      {
-        status: 500,
-      }
+      { status: 500 }
     );
   }
 }

@@ -1,27 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
 
-const prisma = new PrismaClient();
-
-export async function DELETE(req: NextRequest) {
+export async function DELETE() {
   try {
-    const { userEmail } = await req.json();
-
-    // Cari user
-    const user = await prisma.user.findUnique({
-      where: { email: userEmail },
-    });
-
-    if (!user) {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
       return NextResponse.json(
-        { success: false, error: "User not found" },
-        { status: 404 }
+        { success: false, error: "Silakan login terlebih dahulu." },
+        { status: 401 }
       );
     }
 
-    // Hapus semua pesan CS user ini
     await prisma.csMessage.deleteMany({
-      where: { userId: user.id },
+      where: { userId: session.user.id },
     });
 
     return NextResponse.json({

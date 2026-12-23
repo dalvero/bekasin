@@ -15,10 +15,19 @@ interface MessageProps {
   message: MessageData;
 }
 
-// Parsing markdown lanjutan untuk konten farming
+const escapeHtml = (input: string) =>
+  input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+// Parsing markdown ringan yang aman dari XSS (escape HTML sebelum format)
 const parseMarkdown = (text: string) => {
+  const safeText = escapeHtml(text);
   // Pisah dengan newline ganda untuk paragraf
-  const paragraphs = text.split(/\n\s*\n/);
+  const paragraphs = safeText.split(/\n\s*\n/);
 
   return paragraphs.map((paragraph, paragraphIndex) => {
     if (!paragraph.trim()) {
@@ -31,8 +40,22 @@ const parseMarkdown = (text: string) => {
       .map((line, lineIndex) => {
         if (!line.trim()) return null;
 
-        // Pemrosesan lanjutan untuk istilah farming dan format
-        let processedText = line
+        const trimmedLine = line.trim();
+        // Garis pemisah markdown (---)
+        if (/^-{3,}$/.test(trimmedLine)) {
+          return (
+            <hr
+              key={`${paragraphIndex}-${lineIndex}`}
+              style={{ border: "none", borderTop: "1px solid #d1d5db", margin: "0.4rem 0" }}
+            />
+          );
+        }
+
+        // Heading markdown (#, ##, ###) -> tampil tebal tanpa tanda #
+        const headingMatch = trimmedLine.match(/^#{1,6}\s+(.+)$/);
+        const baseText = headingMatch ? headingMatch[1] : line;
+
+        let processedText = baseText
           .replace(/\*{3,}/g, "**") // Ganti 3+ asterisk dengan 2
           .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>") // Ubah **text** jadi bold
           .replace(/\*([^*]+)\*/g, "<em>$1</em>") // Ubah *text* jadi italic
@@ -55,6 +78,16 @@ const parseMarkdown = (text: string) => {
             /^(\s*-\s)(.+)/,
             "<span style='color: #6b7280;'>$1</span>$2"
           );
+
+        if (headingMatch) {
+          return (
+            <div
+              key={`${paragraphIndex}-${lineIndex}`}
+              style={{ fontWeight: 700, marginTop: "0.35rem", marginBottom: "0.2rem" }}
+              dangerouslySetInnerHTML={{ __html: processedText }}
+            />
+          );
+        }
 
         // Cek apakah ini item list
         const isListItem = /^\s*[\d]+\./.test(line) || /^\s*-/.test(line);
@@ -105,7 +138,7 @@ const Message: React.FC<MessageProps> = ({ message }) => {
   return (
     <div className={`message-container ${isUser ? "user" : "bot"}`}>
       <div className={`message-bubble ${isUser ? "user" : "bot"}`}>
-        {parseMarkdown(message.text)}
+        {isUser ? message.text : parseMarkdown(message.text)}
       </div>
       {message.timestamp && (
         <div className="message-timestamp">{message.timestamp}</div>

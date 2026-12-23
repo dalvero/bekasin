@@ -1,31 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
 
-const prisma = new PrismaClient();
+const MAX_MESSAGE_LENGTH = 1000;
 
 export async function POST(req: NextRequest) {
   try {
-    const { userEmail, message, userName } = await req.json();
-
-    // Cari atau buat user
-    let user = await prisma.user.findUnique({
-      where: { email: userEmail },
-    });
-
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          email: userEmail,
-          name: userName || "Guest User",
-        },
-      });
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { success: false, error: "Silakan login terlebih dahulu." },
+        { status: 401 }
+      );
     }
 
-    // Simpan pesan CS
+    const body = await req.json();
+    const message = typeof body?.message === "string" ? body.message.trim() : "";
+
+    if (!message || message.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Pesan harus antara 1 sampai ${MAX_MESSAGE_LENGTH} karakter.`,
+        },
+        { status: 400 }
+      );
+    }
+
     await prisma.csMessage.create({
       data: {
         message,
-        userId: user.id,
+        userId: session.user.id,
       },
     });
 

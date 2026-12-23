@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, FormEvent } from "react";
+import { useSession } from "next-auth/react";
 import Message, { MessageData } from "./message";
 import LoginCard from "./login-card";
 import ChatModeSelector from "./chat-mode-selector";
@@ -44,33 +45,37 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
   botName = "Eco Helper",
   botAvatarUrl,
 }) => {
-  // Semua hook useState di atas
+  const { data: session, status } = useSession();
   const [inputValue, setInputValue] = useState("");
-  const [user, setUser] = useState<UserData | null>(null);
   const [currentView, setCurrentView] = useState<
     "login" | "selector" | "chatbot" | "cs"
-  >("login");
+  >("selector");
   const [mounted, setMounted] = useState(false);
+
+  const user: UserData | null = session?.user
+    ? {
+        name: session.user.name || "Pengguna",
+        email: session.user.email || "",
+      }
+    : null;
 
   // Semua hook useRef
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Muat sesi saat komponen mount
   useEffect(() => {
     setMounted(true);
-    const savedUser = localStorage.getItem("chatbot_user");
-    if (savedUser) {
-      try {
-        const userData = JSON.parse(savedUser);
-        setUser(userData);
-        setCurrentView("selector");
-      } catch (error) {
-        console.error("Error parsing saved user:", error);
-        localStorage.removeItem("chatbot_user");
-      }
-    }
+    localStorage.removeItem("chatbot_user");
   }, []);
+
+  // Sinkronkan view dengan status sesi NextAuth
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      setCurrentView("login");
+    } else if (status === "authenticated" && currentView === "login") {
+      setCurrentView("selector");
+    }
+  }, [status, currentView]);
 
   // Efek scroll ke bawah
   useEffect(() => {
@@ -96,19 +101,8 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleLogin = (userData: UserData) => {
-    setUser(userData);
+  const handleLogin = () => {
     setCurrentView("selector");
-    // Simpan ke localStorage
-    localStorage.setItem("chatbot_user", JSON.stringify(userData));
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-    setCurrentView("login");
-    // Hapus dari localStorage
-    localStorage.removeItem("chatbot_user");
-    localStorage.removeItem("chatbot_cs_messages"); // hapus juga riwayat chat
   };
 
   const handleModeSelect = (mode: "chatbot" | "cs") => {
@@ -119,11 +113,13 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
     setCurrentView("selector");
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: FormEvent) => {
+    e?.preventDefault();
     if (inputValue.trim() && !isLoading) {
-      await onSendMessage(inputValue.trim());
+      const text = inputValue.trim();
       setInputValue("");
+      if (inputRef.current) inputRef.current.style.height = "auto";
+      await onSendMessage(text);
     }
   };
 
@@ -136,20 +132,13 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
       return (
         <ChatModeSelector
           onSelectMode={handleModeSelect}
-          onLogout={handleLogout}
           userName={user.name}
         />
       );
     }
 
     if (currentView === "cs") {
-      return (
-        <CsChat
-          userEmail={user.email}
-          userName={user.name}
-          onBack={handleBackToSelector}
-        />
-      );
+      return <CsChat onBack={handleBackToSelector} />;
     }
 
     // tampilan chatbot
@@ -186,12 +175,22 @@ const ChatPopup: React.FC<ChatPopupProps> = ({
           )}
           <div ref={messagesEndRef} />
         </div>
-        <form onSubmit={handleSubmit} className="chat-popup-input-area">
-          <input
+        <form onSubmit={handleSubmit} className="chat-popup-input-area items-end">
+          <textarea
             ref={inputRef}
-            type="text"
+            rows={1}
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 88)}px`;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
             placeholder="Ketik pesanmu..."
             disabled={isLoading}
             aria-label="Chat input"

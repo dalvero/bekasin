@@ -21,9 +21,10 @@ const Chatbot: React.FC = () => {
     setIsOpen(!isOpen);
   };
 
-  // Fungsi parsing respons streaming dari AI SDK
+  // Parsing respons streaming AI SDK dengan buffer + callback live update
   const parseStreamingResponse = async (
-    response: Response
+    response: Response,
+    onChunk: (fullText: string) => void
   ): Promise<string> => {
     const reader = response.body?.getReader();
     if (!reader) {
@@ -31,29 +32,33 @@ const Chatbot: React.FC = () => {
     }
 
     let result = "";
+    let buffer = "";
     const decoder = new TextDecoder();
+
+    const processLine = (line: string) => {
+      if (!line.startsWith("0:")) return;
+      try {
+        const parsed = JSON.parse(line.slice(2));
+        if (typeof parsed === "string") {
+          result += parsed;
+          onChunk(result);
+        }
+      } catch {
+        // Abaikan baris yang tidak valid
+      }
+    };
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith('0:"') && line.endsWith('"')) {
-            // Ekstrak teks dari format streaming: 0:"text content"
-            const text = line.slice(3, -1); // Hapus '0:"' dan '"' penutup
-            // Unescape karakter umum
-            const unescapedText = text
-              .replace(/\\"/g, '"')
-              .replace(/\\n/g, "\n")
-              .replace(/\\t/g, "\t");
-            result += unescapedText;
-          }
-        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) processLine(line.trim());
       }
+      if (buffer.trim()) processLine(buffer.trim());
     } finally {
       reader.releaseLock();
     }
@@ -100,52 +105,56 @@ const Chatbot: React.FC = () => {
         throw new Error(`API error: ${response.statusText}`);
       }
 
-      let botText = "";
-
-      // Cek apakah respons streaming atau reguler
+      const botId = `${Date.now()}-bot`;
       const contentType = response.headers.get("content-type");
 
       if (contentType?.includes("text/plain")) {
-        // Tangani respons streaming
-        try {
-          botText = await parseStreamingResponse(response);
-        } catch (streamError) {
-          console.error("Streaming parse error:", streamError);
-          // Fallback ke parsing teks biasa
-          botText = await response.text();
+        let added = false;
+        const botText = await parseStreamingResponse(response, (partial) => {
+          if (!partial.trim()) return;
+          if (!added) {
+            added = true;
+            setIsLoading(false);
+            setMessages((prev) => [
+              ...prev,
+              { id: botId, text: partial, sender: "bot" },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botId ? { ...m, text: partial } : m))
+            );
+          }
+        });
+        if (!added && !botText) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: botId,
+              text: "Maaf, saya tidak dapat memproses permintaan Anda saat ini.",
+              sender: "bot",
+            },
+          ]);
         }
       } else {
-        // Tangani respons JSON biasa
+        const responseText = await response.text();
+        let botText = responseText;
         try {
-          const responseText = await response.text();
           const data = JSON.parse(responseText);
           botText = data.text || data.message || responseText;
-        } catch (parseError) {
-          console.error("JSON parse error:", parseError);
-          botText = await response.text();
+        } catch {
+          // Gunakan responseText apa adanya
         }
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: botId,
+            text:
+              botText.trim() ||
+              "Maaf, saya tidak dapat memproses permintaan Anda saat ini.",
+            sender: "bot",
+          },
+        ]);
       }
-
-      // Bersihkan sisa artefak streaming
-      botText = botText
-        .replace(/^f:\{[^}]*\}\s*/, "") // Hapus metadata
-        .replace(/e:\{[^}]*\}\s*$/, "") // Hapus metadata akhir
-        .replace(/d:\{[^}]*\}\s*$/, "") // Hapus metadata selesai
-        .replace(/^\d+:"/, "") // Hapus penanda streaming di awal
-        .replace(/"$/, "") // Hapus tanda kutip di akhir
-        .trim();
-
-      if (!botText) {
-        botText = "Maaf, saya tidak dapat memproses permintaan Anda saat ini.";
-      }
-
-      const botMessage: MessageData = {
-        id: Date.now().toString() + "-bot",
-        text: botText,
-        sender: "bot",
-      };
-
-      setMessages((prevMessages) => [...prevMessages, botMessage]);
     } catch (error) {
       console.error("Error sending message:", error);
       const errorMessage: MessageData = {
